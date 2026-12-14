@@ -43,11 +43,10 @@ PDF ──Docling──► chapter JSON (text blocks, figures, captions, page an
 
 ## Status
 
-The v1 loop works end to end: extract a PDF, import it, generate cited cards per chapter, scan
-and delete bad ones, then review each day with FSRS (daily limits, progress, streak), also
-offline as an installable app. Decks export to CSV and Anki (`.apkg`). Run it always-on: [docs/run.md](docs/run.md).
-An optional write-only Hindsight mirror of chapter concepts is available ([docs/hindsight.md](docs/hindsight.md)). Decisions are fixed in
-[DECISIONS.md](DECISIONS.md); the working agreement is in [AGENTIC.md](AGENTIC.md).
+v1 features are built (briefs 001-008): extraction, import, cited card generation, scan/delete,
+FSRS review with offline PWA, CSV/.apkg export, optional Hindsight mirror. What remains is the
+real-book run (D18). Run it per [docs/run.md](docs/run.md); decisions are in
+[DECISIONS.md](DECISIONS.md), working agreement in [AGENTIC.md](AGENTIC.md).
 
 ## Layout
 
