@@ -2,6 +2,7 @@
 data/
 *.pdf
 !.github/**/*.pdf
+!tools/extract/tests/fixtures/*.pdf
 
 # node
 node_modules/

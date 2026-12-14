@@ -7,28 +7,30 @@ on:
 
 jobs:
   node:
-    # Only runs once the Next.js app exists.
-    if: ${{ hashFiles('package.json') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        if: ${{ hashFiles('package.json') != '' }}
         with:
           version: 9
       - uses: actions/setup-node@v4
+        if: ${{ hashFiles('package.json') != '' }}
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: ${{ hashFiles('package.json') != '' }}
       - run: pnpm run typecheck --if-present
+        if: ${{ hashFiles('package.json') != '' }}
       - run: pnpm run lint --if-present
+        if: ${{ hashFiles('package.json') != '' }}
       - run: pnpm test --if-present
+        if: ${{ hashFiles('package.json') != '' }}
 
   python:
-    # Only runs once the extraction CLI exists.
-    if: ${{ hashFiles('tools/extract/pyproject.toml') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v3
+      - uses: astral-sh/setup-uv@v6
       - run: uv run --project tools/extract pytest tools/extract/tests -q
