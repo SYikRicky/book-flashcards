@@ -8,6 +8,8 @@ export interface GenerationWindow {
   outline: string[];
   /** Characters of text (figure captions included). */
   chars: number;
+  /** Headings with at least `sectionChars` of text under them: the sections worth a card each. */
+  sections: number;
 }
 
 const textOf = (block: Block): string => (block.type === "figure" ? (block.caption ?? block.text) : block.text);
@@ -27,28 +29,37 @@ export function splitIntoWindows(chapter: Chapter): GenerationWindow[] {
   const windows: GenerationWindow[] = [];
   let current: GenerationWindow | undefined;
   let pages = new Set<number>();
+  let sectionChars = 0; // text under the section heading currently open in `current`
 
   for (const block of blocks) {
     const startsSection = isSectionHeading(block);
     const full = current !== undefined && current.chars >= BUDGET.minWindowChars;
     const tooManyPages = current !== undefined && !pages.has(block.page) && pages.size >= BUDGET.maxWindowPages;
     if (!current || tooManyPages || (startsSection && full)) {
-      current = { blocks: [], outline: [], chars: 0 };
+      current = { blocks: [], outline: [], chars: 0, sections: 0 };
+      sectionChars = 0;
       windows.push(current);
       pages = new Set();
     }
+    if (startsSection) sectionChars = 0;
+    const sectionBefore = sectionChars;
     current.blocks.push(block);
     current.chars += textOf(block).length;
+    if (!startsSection) {
+      sectionChars += textOf(block).length;
+      if (sectionBefore < BUDGET.sectionChars && sectionChars >= BUDGET.sectionChars && current.outline.length > 0) current.sections++;
+    }
     pages.add(block.page);
     if (startsSection) current.outline.push(block.text.trim());
   }
 
   const last = windows.at(-1);
-  const before = windows.at(-2);
-  if (last && before && last.chars < BUDGET.sliverChars) {
-    before.blocks.push(...last.blocks);
-    before.outline.push(...last.outline);
-    before.chars += last.chars;
+  const previous = windows.at(-2);
+  if (last && previous && last.chars < BUDGET.sliverChars) {
+    previous.blocks.push(...last.blocks);
+    previous.outline.push(...last.outline);
+    previous.sections += last.sections;
+    previous.chars += last.chars;
     windows.pop();
   }
   return windows;

@@ -53,6 +53,11 @@ describe("splitIntoWindows", () => {
     expect(windows.map((w) => w.outline)).toEqual([["Intro"], ["Second"]]);
   });
 
+  it("counts a heading as a section only once enough text sits under it", () => {
+    const blocks = [head("Real", 1), long(1, 600), head("Stub", 1), para("two lines", 1), head("Real too", 1), long(1, 700)];
+    expect(splitIntoWindows(chapter(blocks))[0]?.sections).toBe(2);
+  });
+
   it("reports each window's size in characters", () => {
     const [window] = splitIntoWindows(chapter([long(1, 1000), long(1, 500)]));
     expect(window?.chars).toBe(1500);

@@ -1,19 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { BUDGET, allocateQuotas } from "../../../src/generation/budget";
 
-const windows = (chars: number[], pages: number) => allocateQuotas(chars.map((c) => ({ chars: c, outline: [] })), pages);
+const windows = (chars: number[], pages: number) => allocateQuotas(chars.map((c) => ({ chars: c, sections: 0 })), pages);
 
 describe("budget constants", () => {
   it("are the documented values", () => {
     expect(BUDGET).toEqual({
-      minWindowChars: 2500,
+      minWindowChars: 1800,
       maxWindowPages: 5,
       sliverChars: 800,
       charsPerCard: 1200,
       quotaMin: 2,
       quotaMax: 6,
       cardsPerPage: 0.85,
-      cardsPerHeading: 1,
+      sectionChars: 500,
+      cardsPerSection: 1,
       chapterCap: 40,
     });
   });
@@ -41,21 +42,20 @@ describe("allocateQuotas", () => {
   });
 
   it("holds a long chapter to about 0.85 cards per page and never above the hard cap", () => {
-    const many = Array.from({ length: 12 }, () => ({ chars: 12000, outline: [] }));
+    const many = Array.from({ length: 12 }, () => ({ chars: 12000, sections: 0 }));
     const total = allocateQuotas(many, 42).reduce((sum, q) => sum + q.max, 0);
     expect(total).toBeLessThanOrEqual(Math.ceil(42 * 0.85));
-    const huge = Array.from({ length: 80 }, () => ({ chars: 12000, outline: [] }));
+    const huge = Array.from({ length: 80 }, () => ({ chars: 12000, sections: 0 }));
     expect(allocateQuotas(huge, 400).reduce((sum, q) => sum + q.max, 0)).toBeLessThanOrEqual(40);
   });
 
   it("gives a window with many sections more than a same-size window with one", () => {
-    const heading = (n: number) => Array.from({ length: n }, (_, i) => `H${i}`);
-    const [flat, dense] = allocateQuotas([{ chars: 3000, outline: heading(1) }, { chars: 3000, outline: heading(5) }], 100);
+    const [flat, dense] = allocateQuotas([{ chars: 3000, sections: 1 }, { chars: 3000, sections: 5 }], 100);
     expect(dense?.max).toBeGreaterThan(flat?.max ?? 0);
   });
 
   it("leaves room under the cap for cards the chapter already has", () => {
-    const many = Array.from({ length: 12 }, () => ({ chars: 12000, outline: [] }));
+    const many = Array.from({ length: 12 }, () => ({ chars: 12000, sections: 0 }));
     const total = allocateQuotas(many, 100, 7).reduce((sum, q) => sum + q.max, 0);
     expect(total).toBeLessThanOrEqual(40 - 7);
   });

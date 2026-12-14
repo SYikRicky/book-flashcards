@@ -4,7 +4,7 @@ Passage: a window of consecutive blocks from the chapter "{{chapter_title}}". Ea
 
 Write between {{min}} and {{max}} cards for this passage. Cover every distinct key idea in it, one card per idea, and prefer breadth over detail: a reader who answers all the cards should know what this passage taught, not just one point of it.
 
-Outline of the passage (headings found inside it, in order). Every substantive subsection below should get at least one card; a heading with only a line or two under it may be skipped:
+Outline of the passage (headings found inside it, in order). Spread the cards across these sections: give every substantive section (one with a few sentences or more under it) one card before any section gets a second, and do not leave out a named technique, step or kind just because an earlier section already used up the cards. A heading with only a line or two under it may be skipped:
 {{outline}}
 
 Skip: tables of contents, indexes, lists of references, pure transitions ("in the next section…"), anecdotes and examples that only illustrate an idea already carded. Never write two cards that ask about the same idea.
