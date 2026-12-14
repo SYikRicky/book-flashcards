@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import type Database from "better-sqlite3";
+import { fromProjectRoot } from "../paths";
 
-const DEFAULT_DIR = fileURLToPath(new URL("./migrations", import.meta.url));
+const DEFAULT_DIR = fromProjectRoot("src/core/db/migrations");
 
 /** Applies each unapplied `NNN_*.sql` in name order, one transaction apiece; returns the names applied. */
 export function migrate(db: Database.Database, dir = DEFAULT_DIR): string[] {

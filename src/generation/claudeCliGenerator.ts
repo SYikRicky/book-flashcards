@@ -1,7 +1,7 @@
 import { spawn as spawnChild } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import type { Block } from "../cards";
+import { fromProjectRoot } from "../core/paths";
 import { type CandidateCard, type CardGenerator, GenerationError, type GenerateRequest } from "./types";
 
 export interface SpawnRequest {
@@ -19,7 +19,7 @@ export interface SpawnResult {
 export type Spawner = (request: SpawnRequest) => Promise<SpawnResult>;
 
 const TIMEOUT_MS = 180_000;
-const readPrompt = (name: string) => readFileSync(fileURLToPath(new URL(`./prompts/${name}`, import.meta.url)), "utf8");
+const readPrompt = (name: string) => readFileSync(fromProjectRoot("src/generation/prompts", name), "utf8");
 
 const CARD_SCHEMA = {
   type: "object",

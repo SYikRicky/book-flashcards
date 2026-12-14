@@ -1,0 +1,52 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { listBooks } from "../../../src/books";
+import { GenerateButton } from "../../../src/generation/components/GenerateButton";
+import { panel } from "../../../src/core/components/styles";
+import { getRuntime, listChapterOverview } from "../../../src/library";
+import { startGenerationAction } from "../../actions";
+
+export const dynamic = "force-dynamic";
+
+const STATUS_LABEL = { not_read: "not read", read: "not read", generated: "generated" } as const;
+
+export default async function ChaptersPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const { db } = getRuntime();
+  const book = listBooks(db).find((b) => b.id === slug);
+  if (!book) notFound();
+  const chapters = listChapterOverview(db, slug);
+
+  return (
+    <div>
+      <p className="mb-1 text-sm">
+        <Link href="/" className="inline-flex min-h-11 items-center underline">
+          ← Library
+        </Link>
+      </p>
+      <h1 className="mb-4 text-xl font-semibold">{book.title}</h1>
+      <ul className="flex flex-col gap-3">
+        {chapters.map((chapter) => (
+          <li key={chapter.number} data-testid="chapter" className={`${panel} flex flex-col gap-3`}>
+            <div>
+              <p className="font-medium">
+                {chapter.number}. {chapter.title}
+              </p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                <span data-testid="status">{STATUS_LABEL[chapter.status]}</span> · {chapter.cardCount} cards
+              </p>
+            </div>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <GenerateButton slug={slug} chapter={chapter.number} generated={chapter.status === "generated"} start={startGenerationAction} />
+              {chapter.cardCount > 0 && (
+                <Link href={`/books/${slug}/chapters/${chapter.number}`} className="inline-flex min-h-11 items-center underline">
+                  Scan cards →
+                </Link>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
