@@ -44,10 +44,12 @@ export async function generateChapter(
   const room = () => BUDGET.chapterCap - existing.length - result.inserted;
   const result: GenerationResult = { ...empty };
 
-  /** Stores each candidate; returns the ones the validator refused. */
-  const store = async (candidates: CandidateCard[]): Promise<FailedCard[]> => {
+  /** Stores candidates until `limit` are kept (the window's quota); returns the ones the validator refused and how many were kept. */
+  const store = async (candidates: CandidateCard[], limit: number): Promise<{ failed: FailedCard[]; added: number }> => {
     const failed: FailedCard[] = [];
+    let added = 0;
     for (const card of candidates) {
+      if (added >= limit) break;
       const front = normalizeText(card.front);
       if (seenFronts.has(front)) {
         result.skippedDuplicates++;
@@ -57,25 +59,27 @@ export async function generateChapter(
         result.skippedOverCap++;
         continue;
       }
-      const stored = await insertCard(db, { ...card, book_id: bookId, chapter: chapterNo });
-      if (stored.ok) {
+      const outcome = await insertCard(db, { ...card, book_id: bookId, chapter: chapterNo });
+      if (outcome.ok) {
         seenFronts.add(front);
         result.inserted++;
+        added++;
       } else {
-        failed.push({ card, reasons: stored.reasons });
+        failed.push({ card, reasons: outcome.reasons });
       }
     }
-    return failed;
+    return { failed, added };
   };
 
   for (const [index, window] of windows.entries()) {
     const quota = quotas[index] ?? { min: 0, max: 0 };
     if (quota.max > 0 && room() > 0) {
       const request = { chapterTitle: chapter.title, blocks: window.blocks, language: "zh-HK" as const, cardsPerWindow: quota, outline: window.outline };
-      const failed = await store(await generator.generate(request));
+      const first = await store(await generator.generate(request), quota.max);
+      const failed = first.failed;
       if (failed.length > 0) {
         const retried = (await generator.generate({ ...request, fixes: failed })).slice(0, failed.length);
-        const stillFailed = await store(retried);
+        const { failed: stillFailed } = await store(retried, quota.max - first.added);
         const unanswered = failed.slice(retried.length);
         result.rejected.push(...stillFailed, ...unanswered);
       }

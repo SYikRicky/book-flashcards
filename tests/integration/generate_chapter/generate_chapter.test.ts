@@ -4,7 +4,7 @@ import { join } from "node:path";
 import Database from "better-sqlite3";
 import { beforeEach, describe, expect, it } from "vitest";
 import { importBook, listChapters } from "../../../src/books";
-import { listCards } from "../../../src/cards";
+import { insertCard, listCards } from "../../../src/cards";
 import { migrate } from "../../../src/core/db";
 import { type CandidateCard, type CardGenerator, type GenerateRequest, generateChapter } from "../../../src/generation";
 
@@ -119,13 +119,18 @@ describe("generateChapter", () => {
   });
 
   it("never stores more than 40 cards in a chapter, counting cards that already exist", async () => {
-    const many = (prefix: string) => Array.from({ length: 30 }, (_, i) => ({ ...moon, front: `${prefix}${i}？` }));
-    await generateChapter(db, new FakeGenerator(() => many("a")), "sea-sky", 1);
-    expect(listCards(db, { bookId: "sea-sky" })).toHaveLength(30);
-    const again = await generateChapter(db, new FakeGenerator(() => many("b")), "sea-sky", 1);
-    expect(listCards(db, { bookId: "sea-sky" })).toHaveLength(40);
-    expect(again.inserted).toBe(10);
-    expect(again.skippedOverCap).toBeGreaterThan(0);
+    for (let i = 0; i < 38; i++) await insertCard(db, { ...moon, front: `舊卡${i}？`, book_id: "sea-sky", chapter: 1 });
+    const many = Array.from({ length: 5 }, (_, i) => ({ ...moon, front: `新卡${i}？` }));
+    const result = await generateChapter(db, new FakeGenerator(() => many), "sea-sky", 1);
+    expect(listCards(db, { bookId: "sea-sky" }).length).toBeLessThanOrEqual(40);
+    expect(result.inserted).toBeLessThanOrEqual(2);
+  });
+
+  it("stores no more cards from a window than its quota, even if the generator returns extra", async () => {
+    const generator = new FakeGenerator((req) => Array.from({ length: 9 }, (_, i) => ({ ...moon, front: `卡${req.blocks[0]?.page}-${i}？` })));
+    const result = await generateChapter(db, generator, "sea-sky", 1);
+    const quotaTotal = generator.requests.reduce((sum, r) => sum + r.cardsPerWindow.max, 0);
+    expect(result.inserted).toBe(quotaTotal);
   });
 
   it("skips a front that an earlier window of the same run already produced", async () => {

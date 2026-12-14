@@ -11,7 +11,7 @@ export const BUDGET = {
   quotaMin: 2,
   quotaMax: 6,
   /** A window with many sections is worth at least this many cards per heading, so short sections still get a card. */
-  cardsPerHeading: 0.8,
+  cardsPerHeading: 1,
   /** The chapter's total quota is held to about this many cards per page (0.7 left short, heading-dense sections went uncarded on a real chapter). */
   cardsPerPage: 0.85,
   /** Hard cap on cards in one chapter. */
