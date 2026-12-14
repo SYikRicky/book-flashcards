@@ -3,4 +3,4 @@ export { type CandidateCard, type CardGenerator, type FailedCard, GenerationErro
 export { ClaudeCliGenerator, spawnProcess, type SpawnRequest, type SpawnResult, type Spawner } from "./claudeCliGenerator";
 export { type GenerationProgress, type GenerationResult, generateChapter } from "./generateChapter";
 export { FakeGenerator } from "./fakeGenerator";
-export { type JobState, JobTable } from "./jobs";
+export { type JobState, JobTable, jobKey } from "./jobs";

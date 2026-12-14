@@ -1,5 +1,8 @@
 import type { GenerationProgress, GenerationResult } from "./generateChapter";
 
+/** Key of the generation job for one chapter. */
+export const jobKey = (bookId: string, chapter: number): string => `${bookId}/${chapter}`;
+
 export interface JobState {
   status: "running" | "done" | "failed";
   window: number;
