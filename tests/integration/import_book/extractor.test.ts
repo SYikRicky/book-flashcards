@@ -10,7 +10,7 @@ import { migrate } from "../../../src/core/db";
 const pdf = join(__dirname, "../../../tools/extract/tests/fixtures/sample.pdf");
 
 describe("real extractor output", () => {
-  it("imports what the Python extractor produced for the fixture PDF", (ctx) => {
+  it("imports what the Python extractor produced for the fixture PDF", async (ctx) => {
     const out = join(mkdtempSync(join(tmpdir(), "real-")), "sample");
     const run = spawnSync("uv", ["run", "--project", "tools/extract", "python", "-m", "extract", pdf, "--out", out], {
       encoding: "utf8",
@@ -19,7 +19,7 @@ describe("real extractor output", () => {
 
     const db = new Database(":memory:");
     migrate(db);
-    importBook(db, out);
+    await importBook(db, out);
     expect(listChapters(db, "sample").length).toBeGreaterThan(0);
   }, 300_000);
 });

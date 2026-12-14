@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import type Database from "better-sqlite3";
-import type { Chapter } from "../cards";
+import { loadChapter } from "../cards";
 
 interface Manifest {
   title: string;
@@ -10,13 +10,21 @@ interface Manifest {
   chapters: { number: number; file: string }[];
 }
 
-const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 
 /** Upserts a book (id = directory name) and its chapters from an extractor output directory; never touches cards. */
-export function importBook(db: Database.Database, extractedDir: string): { bookId: string; chapters: number } {
+export async function importBook(
+  db: Database.Database,
+  extractedDir: string,
+): Promise<{ bookId: string; chapterCount: number }> {
   const dir = resolve(extractedDir);
   const bookId = basename(dir);
-  const manifest = readJson<Manifest>(join(dir, "manifest.json"));
+  const manifest = JSON.parse(await readFile(join(dir, "manifest.json"), "utf8")) as Manifest;
+  const loaded = await Promise.all(
+    manifest.chapters.map(async (entry) => {
+      const path = join(dir, entry.file);
+      return { path, chapter: await loadChapter(path) };
+    }),
+  );
 
   db.transaction(() => {
     db.prepare(
@@ -31,14 +39,13 @@ export function importBook(db: Database.Database, extractedDir: string): { bookI
          first_page = excluded.first_page, last_page = excluded.last_page`,
     );
     const ensureStatus = db.prepare("insert or ignore into chapter_status (book_id, number) values (?, ?)");
-    for (const entry of manifest.chapters) {
-      const path = join(dir, entry.file);
-      const chapter = readJson<Chapter>(path);
+    for (const { path, chapter } of loaded) {
       const pages = chapter.blocks.map((block) => block.page);
-      upsertChapter.run(bookId, chapter.number, chapter.title, path, Math.min(...pages), Math.max(...pages));
+      const [first, last] = pages.length ? [Math.min(...pages), Math.max(...pages)] : [0, 0];
+      upsertChapter.run(bookId, chapter.number, chapter.title, path, first, last);
       ensureStatus.run(bookId, chapter.number);
     }
   })();
 
-  return { bookId, chapters: manifest.chapters.length };
+  return { bookId, chapterCount: loaded.length };
 }

@@ -53,8 +53,8 @@ beforeEach(() => {
 });
 
 describe("importBook", () => {
-  it("imports one book with its chapters, page ranges and not_read status", () => {
-    importBook(db, dir);
+  it("imports one book with its chapters, page ranges and not_read status", async () => {
+    await importBook(db, dir);
     expect(listBooks(db)).toMatchObject([{ id: "sea-sky", title: "Sea & Sky", page_count: 4 }]);
     expect(listChapters(db, "sea-sky")).toMatchObject([
       { number: 1, title: "Tides", first_page: 1, last_page: 2, status: "not_read" },
@@ -63,12 +63,12 @@ describe("importBook", () => {
   });
 
   it("is idempotent, keeps cards and chapter status, and picks up new chapters", async () => {
-    importBook(db, dir);
+    await importBook(db, dir);
     await insertCard(db, card());
     db.prepare("update chapter_status set status = 'read' where number = 1").run();
     writeExtracted(dir, true);
-    importBook(db, dir);
-    importBook(db, dir);
+    await importBook(db, dir);
+    await importBook(db, dir);
     expect(listBooks(db)).toHaveLength(1);
     expect(listChapters(db, "sea-sky").map((c) => [c.number, c.status])).toEqual([
       [1, "read"],
@@ -78,15 +78,23 @@ describe("importBook", () => {
     expect(listCards(db, { bookId: "sea-sky" })).toHaveLength(1);
   });
 
+  it("imports a chapter with no blocks with a zero page range", async () => {
+    writeFileSync(join(dir, "chapter-2.json"), JSON.stringify({ number: 2, title: "Winds", blocks: [] }));
+    await importBook(db, dir);
+    expect(listChapters(db, "sea-sky")[1]).toMatchObject({ number: 2, first_page: 0, last_page: 0 });
+  });
+
   it("serves the parsed chapter from disk, or null when unknown", async () => {
-    importBook(db, dir);
+    await importBook(db, dir);
     expect((await getChapter(db, "sea-sky", 2))?.title).toBe("Winds");
     expect(await getChapter(db, "sea-sky", 9)).toBeNull();
   });
 });
 
 describe("card store", () => {
-  beforeEach(() => importBook(db, dir));
+  beforeEach(async () => {
+    await importBook(db, dir);
+  });
 
   it("inserts a valid card and lists it per book and per chapter", async () => {
     const result = await insertCard(db, card());

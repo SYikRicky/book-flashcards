@@ -1,10 +1,18 @@
 import { openDb } from "../core/db";
 import { importBook } from "./import";
 
-const [dir] = process.argv.slice(2);
-if (!dir) {
-  console.error("usage: pnpm import-book <extractedDir>");
-  process.exit(1);
+async function main(dir: string | undefined): Promise<void> {
+  if (!dir) throw new Error("usage: pnpm import-book <extractedDir>");
+  const db = openDb();
+  try {
+    const { bookId, chapterCount } = await importBook(db, dir);
+    console.log(`imported ${bookId}: ${chapterCount} chapters`);
+  } finally {
+    db.close();
+  }
 }
-const { bookId, chapters } = importBook(openDb(), dir);
-console.log(`imported ${bookId}: ${chapters} chapters`);
+
+main(process.argv[2]).catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+});
