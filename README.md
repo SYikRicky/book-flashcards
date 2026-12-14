@@ -49,8 +49,8 @@ the coding agent is in [AGENTIC.md](AGENTIC.md).
 ## Layout
 
 ```
-app/            Next.js routes (review, library, import)
-lib/            domain: cards, scheduling, cite validation
+app/            Next.js routes (thin; see D27)
+src/            feature folders: cards, books, generation, scheduling, review, core
 tools/extract/  Docling pipeline (PDF → chapter JSON)
 briefs/         task briefs handed to the coding agent
 data/           gitignored: books, extracted JSON, SQLite db
