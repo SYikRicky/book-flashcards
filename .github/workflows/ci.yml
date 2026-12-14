@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - uses: astral-sh/setup-uv@v6
       - run: pnpm install --frozen-lockfile
         if: ${{ hashFiles('package.json') != '' }}
       - run: pnpm run typecheck

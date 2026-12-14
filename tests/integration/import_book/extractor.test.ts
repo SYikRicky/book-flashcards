@@ -15,7 +15,7 @@ describe("real extractor output", () => {
     const run = spawnSync("uv", ["run", "--project", "tools/extract", "python", "-m", "extract", pdf, "--out", out], {
       encoding: "utf8",
     });
-    if (run.status !== 0) ctx.skip(`extractor unavailable (Docling or uv missing): ${run.stderr.slice(-300)}`);
+    if (run.status !== 0) ctx.skip(`extractor unavailable (uv or Docling missing): ${run.error?.message ?? run.stderr.slice(-300)}`);
 
     const db = new Database(":memory:");
     migrate(db);
