@@ -35,6 +35,7 @@ export interface Chapter {
 }
 
 export type CardError =
+  | { code: "invalid_type" }
   | { code: "missing_quote" }
   | { code: "missing_page" }
   | { code: "page_not_in_chapter"; page: number }

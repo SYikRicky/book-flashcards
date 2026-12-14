@@ -13,15 +13,17 @@ stays in the book's language.
 
 | Code | Meaning |
 |---|---|
+| `invalid_type` | `type` missing or not `qa`/`cloze` |
 | `empty_front` / `empty_back` | blank after trimming |
 | `cloze_without_deletion` | type cloze, no `{{cN::…}}` in `front` |
 | `qa_has_cloze_syntax` | type qa, but cloze syntax in `front` or `back` |
 | `missing_quote` / `missing_page` | field absent or blank |
 | `page_not_in_chapter` | no block of the chapter is on `source_page` |
 | `quote_not_on_page` | quote is not inside a single block on that page |
-| `figure_not_on_page` | `figure_path` is not a figure block on that page |
+| `figure_not_on_page` | `figure_path` (even `""`) is not a figure block on that page |
 
 `normalizeText` is applied to both quote and block text before comparing: it collapses
 whitespace, drops soft hyphens, joins line-break hyphenation (`inter-\nnational`) and maps
-curly quotes to straight. It never changes case. A quote must sit inside one block; a quote
+curly quotes to straight. A quote also matches when the block keeps the line-break hyphen
+(`well-\nknown` matches `well-known`). It never changes case. A quote must sit inside one block; a quote
 spanning two blocks (e.g. across a page break) is rejected.
