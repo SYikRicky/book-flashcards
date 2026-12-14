@@ -55,8 +55,9 @@ export const spawnProcess: Spawner = ({ command, args, input, timeoutMs }) =>
       timedOut = true;
       child.kill("SIGKILL");
     }, timeoutMs);
-    child.stdout.on("data", (chunk: Buffer) => (stdout += chunk));
-    child.stderr.on("data", (chunk: Buffer) => (stderr += chunk));
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
+    child.stdin.on("error", () => {}); // the CLI may exit before reading stdin; its exit code reports why
     child.on("error", (error) => {
       clearTimeout(timer);
       reject(new GenerationError(`could not run ${command}: ${error.message}`));
@@ -67,6 +68,10 @@ export const spawnProcess: Spawner = ({ command, args, input, timeoutMs }) =>
     });
     child.stdin.end(input);
   });
+
+/** Fills `{{name}}` placeholders in one pass, so substituted text is never re-expanded. */
+const fill = (template: string, values: Record<string, string>): string =>
+  template.replace(/\{\{(\w+)\}\}/g, (match, name: string) => values[name] ?? match);
 
 const renderBlock = (block: Block): string =>
   block.type === "figure"
@@ -116,12 +121,13 @@ export class ClaudeCliGenerator implements CardGenerator {
     const failed = (request.fixes ?? [])
       .map(({ card, reasons }) => `${JSON.stringify(card)}\nproblems: ${reasons.map((r) => r.code).join(", ")}`)
       .join("\n\n");
-    return readPrompt("generate.md")
-      .replace("{{chapter_title}}", () => request.chapterTitle)
-      .replace("{{min}}", String(request.cardsPerWindow.min))
-      .replace("{{max}}", String(request.cardsPerWindow.max))
-      .replace("{{blocks}}", () => request.blocks.map(renderBlock).join("\n---\n"))
-      .replace("{{fixes}}", () => (failed ? readPrompt("fix.md").replace("{{failed}}", () => failed) : ""));
+    return fill(readPrompt("generate.md"), {
+      chapter_title: request.chapterTitle,
+      min: String(request.cardsPerWindow.min),
+      max: String(request.cardsPerWindow.max),
+      blocks: request.blocks.map(renderBlock).join("\n---\n"),
+      fixes: failed ? fill(readPrompt("fix.md"), { failed }) : "",
+    });
   }
 
   private parse(stdout: string): CandidateCard[] {

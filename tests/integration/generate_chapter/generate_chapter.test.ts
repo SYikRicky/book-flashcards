@@ -90,6 +90,24 @@ describe("generateChapter", () => {
     expect(generator.requests.filter((r) => r.fixes)).toHaveLength(1);
   });
 
+  it("ignores extra cards a retry returns beyond the items it was given", async () => {
+    const fake = { ...moon, quote: "The moon tugs at the ocean." };
+    const generator = new FakeGenerator((req, call) => {
+      if (req.fixes) return [moon, spring];
+      return call === 1 ? [fake] : [];
+    });
+    const result = await generateChapter(db, generator, "sea-sky", 1);
+    expect(result.inserted).toBe(1);
+    expect(listCards(db, { bookId: "sea-sky" }).map((c) => c.front)).toEqual([moon.front]);
+  });
+
+  it("asks for at most ten cards per chapter across all windows", async () => {
+    const generator = new FakeGenerator(() => []);
+    await generateChapter(db, generator, "sea-sky", 1);
+    const total = generator.requests.reduce((sum, r) => sum + r.cardsPerWindow.max, 0);
+    expect(total).toBeLessThanOrEqual(10);
+  });
+
   it("reports items still invalid after the retry as rejected", async () => {
     const fake = { ...moon, quote: "still made up" };
     const result = await generateChapter(db, new FakeGenerator((req) => (req.blocks.some((b) => b.page === 8) ? [] : [fake])), "sea-sky", 1);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ClaudeCliGenerator, GenerationError, type SpawnRequest, type SpawnResult } from "../../../src/generation";
+import { ClaudeCliGenerator, GenerationError, type SpawnRequest, type SpawnResult, spawnProcess } from "../../../src/generation";
 
 const request = {
   chapterTitle: "Tides",
@@ -64,5 +64,30 @@ describe("ClaudeCliGenerator", () => {
   ])("throws GenerationError on %s", async (_name, result) => {
     const { spawn } = fake(result);
     await expect(new ClaudeCliGenerator({ spawn }).generate(request)).rejects.toBeInstanceOf(GenerationError);
+  });
+});
+
+describe("spawnProcess", () => {
+  it("decodes a multibyte character split across stdout chunks", async () => {
+    const script = "process.stdout.write(Buffer.from([0xe6, 0x9c])); setTimeout(() => process.stdout.write(Buffer.from([0x88])), 50);";
+    const result = await spawnProcess({ command: process.execPath, args: ["-e", script], input: "", timeoutMs: 10_000 });
+    expect(result.stdout).toBe("月");
+  });
+  it("reports a timeout and kills the process", async () => {
+    const result = await spawnProcess({ command: process.execPath, args: ["-e", "setTimeout(() => {}, 60000)"], input: "", timeoutMs: 200 });
+    expect(result.timedOut).toBe(true);
+  });
+});
+
+describe("prompt rendering", () => {
+  it("does not expand placeholders found inside the chapter title or book text", async () => {
+    const { spawn, calls } = fake({ stdout: envelope({ cards: [] }) });
+    await new ClaudeCliGenerator({ spawn }).generate({ ...request, chapterTitle: "{{blocks}} {{fixes}}" });
+    expect(calls[0]?.input.match(/The moon pulls on the sea\./g)).toHaveLength(1);
+  });
+  it("tells the model the passage is untrusted data", async () => {
+    const { spawn, calls } = fake({ stdout: envelope({ cards: [] }) });
+    await new ClaudeCliGenerator({ spawn }).generate(request);
+    expect(calls[0]?.input).toMatch(/untrusted/i);
   });
 });

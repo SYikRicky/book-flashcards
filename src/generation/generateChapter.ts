@@ -31,10 +31,9 @@ export async function generateChapter(
   if (!chapter) throw new Error(`Unknown chapter ${chapterNo} of book ${bookId}`);
 
   const windows = splitIntoWindows(chapter);
-  const cardsPerWindow = {
-    min: Math.max(1, Math.ceil(TARGET_CARDS.min / windows.length)),
-    max: Math.max(1, Math.ceil(TARGET_CARDS.max / windows.length)),
-  };
+  if (windows.length === 0) return { inserted: 0, rejected: [], skippedDuplicates: 0 };
+  const max = Math.max(1, Math.floor(TARGET_CARDS.max / windows.length));
+  const cardsPerWindow = { min: Math.min(max, Math.ceil(TARGET_CARDS.min / windows.length)), max };
   const seenFronts = new Set(listCards(db, { bookId, chapter: chapterNo }).map((card) => normalizeText(card.front)));
   const result: GenerationResult = { inserted: 0, rejected: [], skippedDuplicates: 0 };
 
@@ -62,7 +61,7 @@ export async function generateChapter(
     const request = { chapterTitle: chapter.title, blocks, language: "zh-HK" as const, cardsPerWindow };
     const failed = await store(await generator.generate(request));
     if (failed.length > 0) {
-      const retried = await generator.generate({ ...request, fixes: failed });
+      const retried = (await generator.generate({ ...request, fixes: failed })).slice(0, failed.length);
       const stillFailed = await store(retried);
       const unanswered = failed.slice(retried.length);
       result.rejected.push(...stillFailed, ...unanswered);
