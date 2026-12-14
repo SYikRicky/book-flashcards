@@ -18,10 +18,10 @@ const migrationsDir = (files: Record<string, string>) => {
 };
 
 describe("migrate", () => {
-  it("creates the v1 schema", () => {
+  it("creates the schema", () => {
     const db = new Database(":memory:");
     migrate(db);
-    expect(tables(db)).toEqual(["books", "cards", "chapter_status", "chapters", "schema_migrations"]);
+    expect(tables(db)).toEqual(["books", "cards", "chapter_status", "chapters", "review_log", "review_state", "schema_migrations", "settings"]);
   });
 
   it("is a no-op the second time", () => {

@@ -77,8 +77,11 @@ describe("getTodayQueue: due reviews and overflow", () => {
 
   it("orders due reviews oldest-due first", () => {
     const cards = makeDue(3);
-    db.prepare("update review_state set due = ? where card_id = ?").run(at("2026-12-10T00:00:00Z").toISOString(), cards[2]);
-    db.prepare("update review_state set due = ? where card_id = ?").run(at("2026-12-05T00:00:00Z").toISOString(), cards[1]);
+    const setDue = (card: string | undefined, iso: string) =>
+      db.prepare("update review_state set due = ? where card_id = ?").run(at(iso).toISOString(), card);
+    setDue(cards[0], "2026-12-10T00:00:00Z");
+    setDue(cards[1], "2026-12-05T00:00:00Z");
+    setDue(cards[2], "2026-12-07T00:00:00Z");
     expect(ids(getTodayQueue(db, NOW))).toEqual([cards[1], cards[2], cards[0]]);
   });
 
