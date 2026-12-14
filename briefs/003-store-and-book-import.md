@@ -2,6 +2,8 @@
 
 **Goal.** Persist books, chapters and validated cards in one additive-migration SQLite file, and import an extractor output directory (`data/extracted/<slug>/`) into it.
 
+> Environment: pnpm lives at `~/.local/bin` (installed in brief 002); `pnpm install` once in a fresh worktree.
+
 ## Read first
 `DECISIONS.md` (D3, D8, D13, D15, D25–D27), `docs/cards.md`, `docs/extraction.md`, `AGENTIC.md` ("Migrations are additive").
 
