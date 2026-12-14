@@ -1,7 +1,7 @@
 import type Database from "better-sqlite3";
 import { getChapter, setChapterStatus } from "../books";
-import { type CardError, insertCard, listCards, normalizeText } from "../cards";
-import { type CandidateCard, type CardGenerator, type FailedCard } from "./types";
+import { insertCard, listCards, normalizeText } from "../cards";
+import type { CandidateCard, CardGenerator, FailedCard } from "./types";
 import { splitIntoWindows } from "./windows";
 
 const TARGET_CARDS = { min: 6, max: 10 };
@@ -15,7 +15,7 @@ export interface GenerationProgress {
 
 export interface GenerationResult {
   inserted: number;
-  rejected: { card: CandidateCard; reasons: CardError[] }[];
+  rejected: FailedCard[];
   skippedDuplicates: number;
 }
 

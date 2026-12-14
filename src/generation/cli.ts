@@ -4,9 +4,11 @@ import { generateChapter } from "./generateChapter";
 
 async function main(slug: string | undefined, chapter: string | undefined): Promise<void> {
   if (!slug || !chapter) throw new Error("usage: pnpm generate <bookSlug> <chapterNo>");
+  const chapterNo = Number(chapter);
+  if (!Number.isInteger(chapterNo)) throw new Error(`chapterNo must be an integer, got "${chapter}"`);
   const db = openDb();
   try {
-    const result = await generateChapter(db, new ClaudeCliGenerator(), slug, Number(chapter), {
+    const result = await generateChapter(db, new ClaudeCliGenerator(), slug, chapterNo, {
       onProgress: ({ window, windows, inserted }) => console.error(`window ${window}/${windows}: ${inserted} cards so far`),
     });
     console.log(
