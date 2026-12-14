@@ -1,0 +1,28 @@
+# data — never committed
+data/
+*.pdf
+!.github/**/*.pdf
+
+# node
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.uv/
+uv.lock
+
+# env & os
+.env
+.env.local
+.DS_Store
+
+# local db
+*.sqlite
+*.sqlite3
+*.db
