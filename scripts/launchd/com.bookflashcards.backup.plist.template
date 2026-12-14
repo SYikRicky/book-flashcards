@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Daily 04:30 backup of data/flashcards.sqlite into data/backups/ (keeps 14). Replace __PROJECT_DIR__ and __HOME__. -->
+<!-- Daily 04:30 backup of data/flashcards.sqlite into data/backups/ (keeps the newest 14, one new timestamped file per run). Replace __PROJECT_DIR__ and __HOME__. -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.bookflashcards.backup</string>
