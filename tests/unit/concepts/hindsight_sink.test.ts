@@ -4,7 +4,7 @@ import { createConceptSink, HindsightSink, NoopSink } from "../../../src/concept
 const ENTRY = { id: "book:sea/chapter:2", title: "Sea — Chapter 2: Winds", text: "Sea — Chapter 2: Winds\n\n- q → a (p.1: \"x\")" };
 
 function stubFetch(status = 200, body: unknown = { success: true }) {
-  return vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));
+  return vi.fn<typeof fetch>(async () => new Response(JSON.stringify(body), { status }));
 }
 
 describe("HindsightSink", () => {
