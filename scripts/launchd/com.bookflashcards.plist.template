@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Replace __PROJECT_DIR__ and __HOME__, then copy to ~/Library/LaunchAgents/com.bookflashcards.plist (see docs/run.md). -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.bookflashcards</string>
+  <key>WorkingDirectory</key><string>__PROJECT_DIR__</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string><string>-lc</string>
+    <string>export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"; pnpm build &amp;&amp; exec pnpm start -p 3000</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- tailscale serve proxies to 127.0.0.1, so the default bind is enough; use 0.0.0.0 only to skip tailscale serve -->
+    <key>HOST</key><string>127.0.0.1</string>
+    <key>NODE_ENV</key><string>production</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>__HOME__/Library/Logs/book-flashcards.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/Library/Logs/book-flashcards.log</string>
+</dict>
+</plist>
