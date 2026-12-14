@@ -111,19 +111,22 @@ describe("generateChapter", () => {
     }
   });
 
-  it("holds the quotas of a chapter to its length (about 0.85 cards per page, never above 40)", async () => {
+  it("holds the quotas of a chapter to its length (about 0.85 cards per page, never above 50)", async () => {
     const generator = new FakeGenerator(() => []);
     await generateChapter(db, generator, "sea-sky", 1);
     const total = generator.requests.reduce((sum, r) => sum + r.cardsPerWindow.max, 0);
-    expect(total).toBeLessThanOrEqual(Math.min(40, Math.ceil(8 * 0.85)));
+    expect(total).toBeLessThanOrEqual(Math.min(50, Math.ceil(8 * 0.85)));
   });
 
-  it("never stores more than 40 cards in a chapter, counting cards that already exist", async () => {
+  it("counts only new cards against the cap of 50: 38 kept cards do not use up room", async () => {
     for (let i = 0; i < 38; i++) await insertCard(db, { ...moon, front: `舊卡${i}？`, book_id: "sea-sky", chapter: 1 });
     const many = Array.from({ length: 5 }, (_, i) => ({ ...moon, front: `新卡${i}？` }));
-    const result = await generateChapter(db, new FakeGenerator(() => many), "sea-sky", 1);
-    expect(listCards(db, { bookId: "sea-sky" }).length).toBeLessThanOrEqual(40);
-    expect(result.inserted).toBeLessThanOrEqual(2);
+    const generator = new FakeGenerator(() => many);
+    const result = await generateChapter(db, generator, "sea-sky", 1);
+    const quotaTotal = generator.requests.reduce((sum, r) => sum + r.cardsPerWindow.max, 0);
+    expect(result.inserted).toBe(quotaTotal);
+    expect(result.skippedOverCap).toBe(0);
+    expect(listCards(db, { bookId: "sea-sky" })).toHaveLength(38 + quotaTotal);
   });
 
   it("stores no more cards from a window than its quota, even if the generator returns extra", async () => {

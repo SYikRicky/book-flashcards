@@ -16,7 +16,7 @@ export interface GenerationResult {
   inserted: number;
   rejected: FailedCard[];
   skippedDuplicates: number;
-  /** Valid candidates left out because the chapter already holds the hard cap of cards. */
+  /** Valid candidates left out because this run reached the cap of new cards. */
   skippedOverCap: number;
 }
 
@@ -39,9 +39,9 @@ export async function generateChapter(
   if (windows.length === 0) return empty;
   const pageCount = new Set(chapter.blocks.map((block) => block.page)).size;
   const existing = listCards(db, { bookId, chapter: chapterNo });
-  const quotas = allocateQuotas(windows, pageCount, existing.length);
+  const quotas = allocateQuotas(windows, pageCount);
   const seenFronts = new Set(existing.map((card) => normalizeText(card.front)));
-  const room = () => BUDGET.chapterCap - existing.length - result.inserted;
+  const room = () => BUDGET.chapterCap - result.inserted;
   const result: GenerationResult = { ...empty };
 
   /** Stores candidates until `limit` are kept (the window's quota); returns the ones the validator refused and how many were kept. */
