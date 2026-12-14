@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import { getChapter, setChapterStatus } from "../books";
+import { getBookCardLanguage, getChapter, setChapterStatus } from "../books";
 import { allocateQuotas } from "./budget";
 import { fillGaps } from "./gaps";
 import type { CardGenerator } from "./types";
@@ -36,7 +36,7 @@ export async function generateChapter(
   if (!chapter) throw new Error(`Unknown chapter ${chapterNo} of book ${bookId}`);
 
   const windows = splitIntoWindows(chapter);
-  const writer = createWindowWriter(db, generator, { bookId, chapterNo, chapterTitle: chapter.title });
+  const writer = createWindowWriter(db, generator, { bookId, chapterNo, chapterTitle: chapter.title, language: getBookCardLanguage(db, bookId) });
   const pageCount = new Set(chapter.blocks.map((block) => block.page)).size;
   const quotas = allocateQuotas(windows, pageCount);
 

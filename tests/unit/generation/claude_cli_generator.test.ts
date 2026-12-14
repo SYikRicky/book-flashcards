@@ -3,7 +3,7 @@ import { ClaudeCliGenerator, GenerationError, type SpawnRequest, type SpawnResul
 
 const request = {
   chapterTitle: "Tides",
-  language: "zh-HK" as const,
+  language: "en" as "en" | "zh-HK",
   blocks: [{ type: "paragraph" as const, text: "The moon pulls on the sea.", page: 1, bbox: [0, 0, 1, 1] as [number, number, number, number] }],
   cardsPerWindow: { min: 2, max: 4 },
   outline: ["Introduction", "Context Length"],
@@ -19,6 +19,25 @@ function fake(result: Partial<SpawnResult>) {
   return { spawn, calls };
 }
 const envelope = (structured: unknown) => JSON.stringify({ is_error: false, structured_output: structured });
+
+describe("ClaudeCliGenerator prompt: card language (D47)", () => {
+  it("asks for plain English for an English book", async () => {
+    const { spawn, calls } = fake({ stdout: envelope({ cards: [] }) });
+    await new ClaudeCliGenerator({ spawn }).generate(request);
+    const prompt = calls[0]?.input ?? "";
+    expect(prompt).toContain("written in clear, plain English");
+    expect(prompt).not.toContain("Traditional Chinese");
+  });
+
+  it("asks for Traditional Chinese for zh-HK, and keeps the quote in the book's language", async () => {
+    const { spawn, calls } = fake({ stdout: envelope({ cards: [] }) });
+    await new ClaudeCliGenerator({ spawn }).generate({ ...request, language: "zh-HK" });
+    const prompt = calls[0]?.input ?? "";
+    expect(prompt).toContain("written in Traditional Chinese");
+    expect(prompt).toContain("`quote` is copied character for character");
+    expect(prompt).toContain("original language");
+  });
+});
 
 describe("ClaudeCliGenerator prompt", () => {
   it("tells the model the quota and the section outline of the window", async () => {

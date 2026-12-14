@@ -15,7 +15,7 @@ Rules:
 - `type` is `qa` or `cloze`. Nothing else. A cloze `front` contains at least one `{{c1::hidden text}}` deletion; a `qa` card never contains cloze syntax.
 - `quote` is copied character for character from ONE block, in the book's original language. Never translate, shorten with ellipses, join two blocks, or paraphrase it.
 - `source_page` is the page number shown at the top of the block you quoted.
-- `front` and `back` are written in Traditional Chinese; Cantonese phrasing is welcome. Technical terms may keep their original wording.
+- `front` and `back` are written in {{card_language}}. Technical terms and names may keep their original wording. A `front` is a real question or a cloze, never a bare topic label. This applies to `front` and `back` only: `quote` always stays in the book's original language.
 - For a figure block, describe what the figure shows in text; quote its caption only if the caption is the block you cite, and set `figure_path` to that block's figure path.
 - Ask about ideas, causes, definitions and relationships the reader should remember. No trivia, no page numbers, no author names unless central.
 - One idea per card. The back is short.

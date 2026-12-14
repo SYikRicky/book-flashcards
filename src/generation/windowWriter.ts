@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import type { CardLanguage } from "../books";
 import { insertCard, listCards, normalizeText } from "../cards";
 import type { Block } from "../cards";
 import { BUDGET, type Quota } from "./budget";
@@ -25,9 +26,9 @@ export interface WindowWriter {
 export function createWindowWriter(
   db: Database.Database,
   generator: CardGenerator,
-  target: { bookId: string; chapterNo: number; chapterTitle: string },
+  target: { bookId: string; chapterNo: number; chapterTitle: string; language: CardLanguage },
 ): WindowWriter {
-  const { bookId, chapterNo, chapterTitle } = target;
+  const { bookId, chapterNo, chapterTitle, language } = target;
   const seenFronts = new Set(listCards(db, { bookId, chapter: chapterNo }).map((card) => normalizeText(card.front)));
   const result: WriteResult = { inserted: 0, rejected: [], skippedDuplicates: 0, skippedOverCap: 0 };
   const room = () => BUDGET.chapterCap - result.inserted;
@@ -61,7 +62,7 @@ export function createWindowWriter(
 
   const run: WindowWriter["run"] = async (window, quota) => {
     if (quota.max <= 0 || room() <= 0) return 0;
-    const request = { chapterTitle, blocks: window.blocks, language: "zh-HK" as const, cardsPerWindow: quota, outline: window.outline };
+    const request = { chapterTitle, blocks: window.blocks, language, cardsPerWindow: quota, outline: window.outline };
     const first = await store(await generator.generate(request), quota.max);
     let added = first.added;
     if (first.failed.length > 0) {

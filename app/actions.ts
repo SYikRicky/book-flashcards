@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { type CardLanguage, setBookCardLanguage } from "../src/books";
 import { deleteCard } from "../src/cards";
 import { ReviewRefusedError, setChapterInReview, submitReview, type SubmitResult } from "../src/review";
 import { Rating } from "../src/scheduling";
@@ -26,6 +27,12 @@ export async function setChapterInReviewAction(slug: string, chapter: number, en
   setChapterInReview(getRuntime().db, slug, chapter, enabled);
   revalidatePath(`/books/${slug}`);
   revalidatePath("/");
+}
+
+export async function setCardLanguageAction(slug: string, language: CardLanguage): Promise<void> {
+  if (language !== "en" && language !== "zh-HK") throw new Error(`Unsupported card language ${language}`);
+  setBookCardLanguage(getRuntime().db, slug, language);
+  revalidatePath(`/books/${slug}`);
 }
 
 export async function deleteCardAction(id: string, slug: string, chapter: number): Promise<void> {

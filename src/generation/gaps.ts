@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import { getChapter } from "../books";
+import { getBookCardLanguage, getChapter } from "../books";
 import { type Block, type Chapter, listCards, normalizeText } from "../cards";
 import type { Quota } from "./budget";
 import { type WriteResult, createWindowWriter } from "./windowWriter";
@@ -56,7 +56,7 @@ export interface GapFillResult extends WriteResult {
 export async function fillGaps(db: Database.Database, generator: CardGenerator, bookId: string, chapterNo: number): Promise<GapFillResult> {
   const chapter = await getChapter(db, bookId, chapterNo);
   if (!chapter) throw new Error(`Unknown chapter ${chapterNo} of book ${bookId}`);
-  const writer = createWindowWriter(db, generator, { bookId, chapterNo, chapterTitle: chapter.title });
+  const writer = createWindowWriter(db, generator, { bookId, chapterNo, chapterTitle: chapter.title, language: getBookCardLanguage(db, bookId) });
   const filled: string[] = [];
   for (const section of findUncoveredSections(chapter, listCards(db, { bookId, chapter: chapterNo }))) {
     const window = buildGapWindow(section);

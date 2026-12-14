@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { listBooks } from "../../../src/books";
+import { getBookCardLanguage, listBooks } from "../../../src/books";
+import { CardLanguageSelect } from "../../../src/books/components/CardLanguageSelect";
 import { GenerateButton } from "../../../src/generation/components/GenerateButton";
 import { panel } from "../../../src/core/components/styles";
 import { SyncConceptsButton } from "../../../src/concepts/components/SyncConceptsButton";
 import { countUnsyncedConcepts } from "../../../src/concepts";
 import { getRuntime, listChapterOverview } from "../../../src/library";
 import { ReviewSwitch } from "../../../src/review/components/ReviewSwitch";
-import { setChapterInReviewAction, startGenerationAction, syncBookConceptsAction } from "../../actions";
+import { setCardLanguageAction, setChapterInReviewAction, startGenerationAction, syncBookConceptsAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
           Anki (.apkg)
         </a>
       </p>
+      <CardLanguageSelect slug={slug} language={getBookCardLanguage(db, slug)} setLanguage={setCardLanguageAction} />
       {sink.enabled && (
         <div className="mb-4">
           <SyncConceptsButton slug={slug} unsynced={countUnsyncedConcepts(db, slug)} sync={syncBookConceptsAction} />

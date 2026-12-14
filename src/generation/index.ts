@@ -6,3 +6,4 @@ export { GAP_QUOTA, MIN_SECTION_CHARS, type GapFillResult, type Section, buildGa
 export { type GenerationProgress, type GenerationResult, generateChapter } from "./generateChapter";
 export { FakeGenerator } from "./fakeGenerator";
 export { type JobState, JobTable, jobKey } from "./jobs";
+export { type RegenerateOutcome, regenerateChapter } from "./regenerate";

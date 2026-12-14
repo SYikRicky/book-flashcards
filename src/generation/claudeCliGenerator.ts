@@ -1,5 +1,6 @@
 import { spawn as spawnChild } from "node:child_process";
 import { readFileSync } from "node:fs";
+import type { CardLanguage } from "../books";
 import type { Block } from "../cards";
 import { fromProjectRoot } from "../core/paths";
 import { type CandidateCard, type CardGenerator, GenerationError, type GenerateRequest } from "./types";
@@ -78,6 +79,11 @@ const renderBlock = (block: Block): string =>
     ? `[page ${block.page}] FIGURE figure_path=${block.figure_path ?? ""}\n${block.caption ?? block.text}`
     : `[page ${block.page}] ${block.text}`;
 
+const CARD_LANGUAGE_RULES: Record<CardLanguage, string> = {
+  en: "clear, plain English",
+  "zh-HK": "Traditional Chinese; Cantonese phrasing is welcome",
+};
+
 const isCandidate = (value: unknown): value is CandidateCard => {
   const card = value as Record<string, unknown> | null;
   return (
@@ -123,6 +129,7 @@ export class ClaudeCliGenerator implements CardGenerator {
       .join("\n\n");
     return fill(readPrompt("generate.md"), {
       chapter_title: request.chapterTitle,
+      card_language: CARD_LANGUAGE_RULES[request.language],
       min: String(request.cardsPerWindow.min),
       max: String(request.cardsPerWindow.max),
       outline: request.outline.length ? request.outline.map((heading) => `- ${heading}`).join("\n") : "(no headings in this passage)",

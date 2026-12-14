@@ -1,3 +1,6 @@
+/** Language cards are written in (D47); the quote always stays in the book's own language. */
+export type CardLanguage = "en" | "zh-HK";
+
 export type ChapterStatus = "not_read" | "read" | "generated";
 
 export interface Book {
