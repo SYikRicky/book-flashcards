@@ -1,12 +1,11 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type Database from "better-sqlite3";
+import Database from "better-sqlite3";
 import { beforeEach, describe, expect, it } from "vitest";
 import { deleteCard, insertCard, listCards, type NewCard } from "../../../src/cards";
 import { migrate } from "../../../src/core/db";
 import { getChapter, importBook, listBooks, listChapters } from "../../../src/books";
-import BetterSqlite3 from "better-sqlite3";
 
 const block = (text: string, page: number) => ({ type: "paragraph", text, page, bbox: [0, 0, 1, 1] });
 const chapters = [
@@ -46,7 +45,7 @@ let db: Database.Database;
 let dir: string;
 
 beforeEach(() => {
-  db = new BetterSqlite3(":memory:");
+  db = new Database(":memory:");
   db.pragma("foreign_keys = ON");
   migrate(db);
   dir = join(mkdtempSync(join(tmpdir(), "extracted-")), "sea-sky");
@@ -122,7 +121,7 @@ describe("card store", () => {
     const later = mkdtempSync(join(tmpdir(), "later-"));
     writeFileSync(join(later, "002_due.sql"), "alter table cards add column due_at text;");
     const initial = new URL("../../../src/core/db/migrations/001_init.sql", import.meta.url);
-    writeFileSync(join(later, "001_init.sql"), (await import("node:fs")).readFileSync(initial, "utf8"));
+    writeFileSync(join(later, "001_init.sql"), readFileSync(initial, "utf8"));
     expect(migrate(db, later)).toEqual(["002_due.sql"]);
     expect(listCards(db, { bookId: "sea-sky" })).toHaveLength(1);
   });
