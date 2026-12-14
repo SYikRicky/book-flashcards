@@ -29,3 +29,8 @@ uv.lock
 *.sqlite
 *.sqlite3
 *.db
+
+# e2e
+e2e/.tmp/
+test-results/
+playwright-report/

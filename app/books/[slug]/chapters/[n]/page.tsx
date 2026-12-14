@@ -32,7 +32,7 @@ export default async function ScanPage({ params }: { params: Promise<{ slug: str
 
   return (
     <div>
-      <p className="mb-1 text-sm">
+      <p className="-mt-3 mb-1 text-sm">
         <Link href={`/books/${slug}`} className="inline-flex min-h-11 items-center underline">
           ← Chapters
         </Link>

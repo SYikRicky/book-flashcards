@@ -19,7 +19,7 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
 
   return (
     <div>
-      <p className="mb-1 text-sm">
+      <p className="-mt-3 mb-1 text-sm">
         <Link href="/" className="inline-flex min-h-11 items-center underline">
           ← Library
         </Link>

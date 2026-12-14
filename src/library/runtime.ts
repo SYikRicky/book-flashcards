@@ -18,7 +18,7 @@ export function getRuntime(): Runtime {
     db: openDb(),
     jobs: new JobTable(),
     generator: process.env.GENERATOR === "fake" ? new FakeGenerator() : new ClaudeCliGenerator(),
-    extractedRoot: resolve(process.env.EXTRACTED_DIR ?? "data/extracted"),
+    extractedRoot: resolve(/*turbopackIgnore: true*/ process.env.EXTRACTED_DIR ?? "data/extracted"),
   };
   return globalForRuntime.__flashcardsRuntime;
 }

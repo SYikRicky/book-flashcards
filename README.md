@@ -60,8 +60,17 @@ data/           gitignored: books, extracted JSON, SQLite db
 
 ```bash
 pnpm install
-pnpm dev            # http://localhost:3000
+uv sync --all-packages
+uv run python -m extract <book.pdf> --out data/extracted/<slug>/   # once per book
+pnpm dev          # http://127.0.0.1:3000 ; HOST=0.0.0.0 pnpm dev to reach it over the tailnet
 ```
+
+Open the page, **Import** the book, press **I finished this → Generate** on a chapter (uses your
+logged-in `claude` CLI, no API key), then scan the cards and delete bad ones.
+
+Checks: `pnpm typecheck && pnpm lint && pnpm test`; browser flow: `pnpm exec playwright install chromium && pnpm e2e`.
+Env: `FLASHCARDS_DB` (default `data/flashcards.sqlite`), `EXTRACTED_DIR` (default `data/extracted`),
+`GENERATOR=fake` for a deterministic stand-in for Claude, `CLAUDE_MODEL` to pick a model.
 
 ## Licence
 
