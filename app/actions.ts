@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { deleteCard } from "../src/cards";
-import { ReviewRefusedError, submitReview, type SubmitResult } from "../src/review";
+import { ReviewRefusedError, setChapterInReview, submitReview, type SubmitResult } from "../src/review";
 import { Rating } from "../src/scheduling";
 import { syncBookConcepts, syncChapterConcepts } from "../src/concepts";
 import { getRuntime, importExtracted, startGeneration } from "../src/library";
@@ -19,6 +19,13 @@ export async function startGenerationAction(slug: string, chapter: number): Prom
   const { db, jobs, generator, sink } = getRuntime();
   await startGeneration({ db, jobs, generator, sink }, slug, chapter);
   revalidatePath(`/books/${slug}`);
+}
+
+export async function setChapterInReviewAction(slug: string, chapter: number, enabled: boolean): Promise<void> {
+  if (!Number.isInteger(chapter)) throw new Error(`Unknown chapter ${chapter}`);
+  setChapterInReview(getRuntime().db, slug, chapter, enabled);
+  revalidatePath(`/books/${slug}`);
+  revalidatePath("/");
 }
 
 export async function deleteCardAction(id: string, slug: string, chapter: number): Promise<void> {

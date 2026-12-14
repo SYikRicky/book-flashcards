@@ -17,7 +17,7 @@ const textOf = (block: Block): string => (block.type === "figure" ? (block.capti
 /** Labels like `User prompt:` or `SYSTEM` are tagged as headings by the extractor but do not open a section. */
 const isFalseHeading = (text: string): boolean => /:\s*$/.test(text) || /^[A-Z][A-Z\s]{0,11}$/.test(text.trim());
 
-const isSectionHeading = (block: Block): boolean => block.type === "heading" && !isFalseHeading(block.text);
+export const isSectionHeading = (block: Block): boolean => block.type === "heading" && !isFalseHeading(block.text);
 
 /**
  * Groups a chapter's blocks into windows (pure, deterministic). A window ends at a section heading once it holds

@@ -6,7 +6,8 @@ import { panel } from "../../../src/core/components/styles";
 import { SyncConceptsButton } from "../../../src/concepts/components/SyncConceptsButton";
 import { countUnsyncedConcepts } from "../../../src/concepts";
 import { getRuntime, listChapterOverview } from "../../../src/library";
-import { startGenerationAction, syncBookConceptsAction } from "../../actions";
+import { ReviewSwitch } from "../../../src/review/components/ReviewSwitch";
+import { setChapterInReviewAction, startGenerationAction, syncBookConceptsAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,7 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
                 <span data-testid="status">{STATUS_LABEL[chapter.status]}</span> · {chapter.cardCount} cards
               </p>
             </div>
+            <ReviewSwitch slug={slug} chapter={chapter.number} inReview={chapter.inReview} setInReview={setChapterInReviewAction} />
             <div className="flex flex-wrap items-start justify-between gap-3">
               <GenerateButton slug={slug} chapter={chapter.number} generated={chapter.status === "generated"} start={startGenerationAction} />
               {chapter.cardCount > 0 && (

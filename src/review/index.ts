@@ -5,3 +5,4 @@ export type { ReviewCardView, ReviewPayload, SubmitResult, SubmitReview } from "
 export { createPass, currentCardId, gradeInPass, type PassCard, type PassClock, type PassState, shouldRequeue } from "./pass";
 export { enqueueReview, flushPending, type PendingReview, type SendResult } from "./syncQueue";
 export { getSettings, type ReviewSettings } from "./settings";
+export { setChapterInReview } from "./scope";

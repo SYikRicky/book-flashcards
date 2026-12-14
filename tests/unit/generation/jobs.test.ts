@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type GenerationResult, JobTable } from "../../../src/generation";
 
-const result: GenerationResult = { inserted: 2, rejected: [], skippedDuplicates: 0, skippedOverCap: 0 };
+const result: GenerationResult = { inserted: 2, rejected: [], skippedDuplicates: 0, skippedOverCap: 0, gapFilled: 0, gapSections: [] };
 const deferred = <T>() => {
   let resolve!: (v: T) => void;
   let reject!: (e: unknown) => void;

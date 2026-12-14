@@ -56,7 +56,7 @@ beforeEach(async () => {
 describe("generateChapter", () => {
   it("inserts valid cards from every window and marks the chapter generated", async () => {
     const result = await generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 1);
-    expect(result).toEqual({ inserted: 3, rejected: [], skippedDuplicates: 0, skippedOverCap: 0 });
+    expect(result).toEqual({ inserted: 3, rejected: [], skippedDuplicates: 0, skippedOverCap: 0, gapFilled: 0, gapSections: [] });
     expect(listCards(db, { bookId: "sea-sky", chapter: 1 })).toHaveLength(3);
     expect(listChapters(db, "sea-sky")[0]?.status).toBe("generated");
   });
@@ -84,7 +84,7 @@ describe("generateChapter", () => {
       return call === 1 ? [fake, spring] : [];
     });
     const result = await generateChapter(db, generator, "sea-sky", 1);
-    expect(result).toEqual({ inserted: 2, rejected: [], skippedDuplicates: 0, skippedOverCap: 0 });
+    expect(result).toEqual({ inserted: 2, rejected: [], skippedDuplicates: 0, skippedOverCap: 0, gapFilled: 0, gapSections: [] });
     const retry = generator.requests.find((r) => r.fixes);
     expect(retry?.fixes).toEqual([{ card: fake, reasons: [{ code: "quote_not_on_page", page: 1 }] }]);
     expect(generator.requests.filter((r) => r.fixes)).toHaveLength(1);
@@ -161,7 +161,7 @@ describe("generateChapter", () => {
     await generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 1);
     const before = listCards(db, { bookId: "sea-sky" });
     const again = await generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 1);
-    expect(again).toEqual({ inserted: 0, rejected: [], skippedDuplicates: 3, skippedOverCap: 0 });
+    expect(again).toEqual({ inserted: 0, rejected: [], skippedDuplicates: 3, skippedOverCap: 0, gapFilled: 0, gapSections: [] });
     expect(listCards(db, { bookId: "sea-sky" })).toEqual(before);
   });
 

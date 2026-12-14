@@ -25,3 +25,7 @@ Tests: `tests/unit/{scheduling,review}`, `e2e/`.
   goes to the end of the current pass (`gradeInPass`, pure; the server accepts the early re-grade).
 - Offline: `/review` loads `/api/review/today` (cached by `public/sw.js`), grades go to IndexedDB and are sent
   with a `clientReviewId` (stored once per card), see `docs/run.md`.
+- **Chapters in review (D46):** table `chapter_review` (no row = in review). The chapters page has an "In review" switch per chapter;
+  switched off, a chapter's *new* cards are not introduced, but cards already learned still come due. Home's due count
+  follows. Chapters you have not read yet (e.g. 8-10 of ai-engineering) are switched off with
+  `pnpm exec tsx scripts/disable-chapters.ts <slug> <n...>` (`--enable` to undo); the migration itself seeds nothing.

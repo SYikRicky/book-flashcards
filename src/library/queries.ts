@@ -15,6 +15,8 @@ export interface ChapterOverview {
   title: string;
   status: ChapterStatus;
   cardCount: number;
+  /** Whether the chapter's new cards are introduced in the daily review (D46). */
+  inReview: boolean;
 }
 
 export function getLibrary(db: Database.Database): LibraryBook[] {
@@ -33,10 +35,12 @@ export function listChapterOverview(db: Database.Database, bookId: string): Chap
     .prepare(
       `select c.number, c.title, s.status,
          (select count(*) from cards k where k.book_id = c.book_id and k.chapter = c.number) as cardCount
+         , not exists (select 1 from chapter_review r where r.book_id = c.book_id and r.chapter = c.number and r.enabled = 0) as inReview
        from chapters c join chapter_status s on s.book_id = c.book_id and s.number = c.number
        where c.book_id = ? order by c.number`,
     )
-    .all(bookId) as ChapterOverview[];
+    .all(bookId)
+    .map((row) => ({ ...(row as Omit<ChapterOverview, "inReview">), inReview: Boolean((row as { inReview: number }).inReview) }));
 }
 
 /** Directories under `root` that hold an extractor manifest and are not in the library yet. */
