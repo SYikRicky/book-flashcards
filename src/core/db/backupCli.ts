@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { fromProjectRoot } from "../paths";
 import { backupDb, pruneBackups } from "./backup";
 import { openDb } from "./open";
 
@@ -7,7 +7,7 @@ const KEEP = 14;
 async function main(): Promise<void> {
   const db = openDb();
   try {
-    const dir = join("data", "backups");
+    const dir = fromProjectRoot("data", "backups");
     const file = await backupDb(db, dir, new Date());
     pruneBackups(dir, KEEP);
     console.log(`backup written: ${file} (keeping the last ${KEEP})`);

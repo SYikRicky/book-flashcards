@@ -4,7 +4,7 @@ import { basename, extname } from "node:path";
 import Database from "better-sqlite3";
 import type { Database as Db } from "better-sqlite3";
 import { strToU8, zipSync } from "fflate";
-import { resolveWithin } from "../books/paths";
+import { resolveWithin } from "../books";
 import { type ExportBook, type ExportCard, getExportBook } from "./rows";
 
 const SEP = "\x1f";
@@ -26,7 +26,7 @@ function buildModel(id: number, name: string, kind: "basic" | "cloze", deckId: n
     css: ".card { font-family: sans-serif; font-size: 20px; text-align: center; } .cloze { font-weight: bold; color: #2563eb; } img { max-width: 100%; }",
     flds: fields.map((n, ord) => ({ name: n, ord, sticky: false, rtl: false, font: "Arial", size: 20, media: [] })),
     tmpls: [{ ...template, ord: 0, did: null, bqfmt: "", bafmt: "" }],
-    req: kind === "basic" ? [[0, "all", [0]]] : [[0, "all", [0]]],
+    req: [[0, "all", [0]]],
   };
 }
 
