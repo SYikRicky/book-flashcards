@@ -60,6 +60,11 @@ describe("allocateQuotas", () => {
     expect(total).toBeLessThanOrEqual(40 - 7);
   });
 
+  it("never gives a window fewer cards than it has substantive sections, even when the chapter is tight", () => {
+    const quotas = allocateQuotas(Array.from({ length: 10 }, () => ({ chars: 3000, sections: 3 })), 20);
+    for (const q of quotas) expect(q.max).toBeGreaterThanOrEqual(3);
+  });
+
   it("is deterministic and returns one quota per window", () => {
     const input = [3000, 5200, 1800, 7000];
     expect(windows(input, 20)).toEqual(windows(input, 20));

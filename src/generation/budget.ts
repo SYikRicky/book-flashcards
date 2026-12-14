@@ -69,5 +69,7 @@ export function allocateQuotas(windows: { chars: number; sections: number }[], p
       }
     }
   }
-  return max.map((value) => ({ min: Math.max(1, value - 1), max: value }));
+  // a window never gets fewer cards than it has substantive sections, so no section is squeezed out by scaling
+  const floored = max.map((value, index) => Math.max(value, Math.min(windows[index]?.sections ?? 0, BUDGET.quotaMax)));
+  return floored.map((value) => ({ min: Math.max(1, value - 1), max: value }));
 }
