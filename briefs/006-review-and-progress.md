@@ -13,6 +13,8 @@
 5. **UI** (mobile-first, 390 px, tap targets ≥ 44 px): `/review` one card at a time: front → tap to reveal back + quote + `p.N` + figure → four buttons Again/Hard/Good/Easy showing the next interval under each (from FSRS preview, pure). Cloze front shows `[…]`, reveal highlights the deletion. "All done for today" state with counters. Home page `/` gains a "Review (n due)" card, per-book progress bar and streak. Keyboard: space reveals, 1–4 grade.
 6. Update README (Status + Local run) and `docs/review.md` (≤25 lines, includes an ASCII state diagram of a card: new → learning → review ⇄ relearning).
 
+7. **Carry-over fix from 005 review**: on the scan screen (`005-real-scan-390.png`) the two figure cards show a tiny speck above the quote instead of a thumbnail: the figure image renders ~1 px (or fails). Fix it (min height / `object-contain`, real size, alt text from caption), add an E2E assertion that the thumbnail's `naturalWidth > 0` and its rendered box ≥ 80 px, and reuse the same figure component on the review card. Also hide the Next dev indicator in E2E screenshots.
+
 ## Seams: tests first
 - `tests/unit/scheduling/` (the four cases required by AGENTIC): new card, lapse (Again on a review card → relearning, lapses+1), easy pass (longer interval than Good), daily-cap overflow. Plus: determinism (same input → same output), interval preview for all four grades.
 - `tests/unit/review/` + integration on in-memory DB: queue caps (10 new / 60 reviews), overflow rolls to next day, rollover hour boundary (03:59 vs 04:01 HKT), new cards ordered by chapter, double-submit rejected, progress/streak math (gap day breaks streak, today-not-yet-reviewed keeps yesterday's streak).
