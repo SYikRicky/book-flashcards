@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { beforeEach, describe, expect, it } from "vitest";
-import { importBook, listChapters } from "../../../src/books";
+import { getBookCardLanguage, importBook, listChapters, setBookCardLanguage } from "../../../src/books";
 import { insertCard, listCards } from "../../../src/cards";
 import { migrate } from "../../../src/core/db";
 import { type CandidateCard, type CardGenerator, type GenerateRequest, generateChapter } from "../../../src/generation";
@@ -53,6 +53,24 @@ beforeEach(async () => {
   await importBook(db, dir);
 });
 
+describe("card language (D47)", () => {
+  it("follows the book: an English book asks for English", async () => {
+    const generator = new FakeGenerator(byWindow);
+    await generateChapter(db, generator, "sea-sky", 1);
+    expect(generator.requests.every((r) => r.language === "en")).toBe(true);
+  });
+
+  it("uses the per-book override when one is set, in the main pass and the retry", async () => {
+    setBookCardLanguage(db, "sea-sky", "zh-HK");
+    expect(getBookCardLanguage(db, "sea-sky")).toBe("zh-HK");
+    const fake = { ...moon, quote: "The moon tugs at the ocean." };
+    const generator = new FakeGenerator((req) => (req.fixes ? [moon] : [fake]));
+    await generateChapter(db, generator, "sea-sky", 1);
+    expect(generator.requests.length).toBeGreaterThan(1);
+    expect(generator.requests.every((r) => r.language === "zh-HK")).toBe(true);
+  });
+});
+
 describe("generateChapter", () => {
   it("inserts valid cards from every window and marks the chapter generated", async () => {
     const result = await generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 1);
@@ -65,7 +83,7 @@ describe("generateChapter", () => {
     const generator = new FakeGenerator(byWindow);
     await generateChapter(db, generator, "sea-sky", 1);
     expect(generator.requests).toHaveLength(2);
-    expect(generator.requests[0]).toMatchObject({ chapterTitle: "Tides", language: "zh-HK" });
+    expect(generator.requests[0]).toMatchObject({ chapterTitle: "Tides", language: "en" });
     expect(generator.requests[0]?.cardsPerWindow.max).toBeGreaterThanOrEqual(1);
   });
 

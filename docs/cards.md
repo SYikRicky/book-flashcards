@@ -4,7 +4,7 @@ Code: `src/cards/` (public API `src/cards/index.ts`). Tests: `tests/unit/cards/`
 
 A card (D26) is `{id, book_id, chapter, type: "qa"|"cloze", front, back, source_page, quote,
 figure_path?, tags[], created_at}`. `NewCard` is a card without `id` and `created_at`.
-Cloze uses Anki syntax `{{c1::text}}`. Card text is in the owner's language (D21); `quote`
+Cloze uses Anki syntax `{{c1::text}}`. Card text is in the book's language, `books.card_language` `en` | `zh-HK` (D47, supersedes D21); `quote`
 stays in the book's language.
 
 `loadChapter(path)` reads a `chapter-<n>.json` (shape: `docs/extraction.md`) and throws

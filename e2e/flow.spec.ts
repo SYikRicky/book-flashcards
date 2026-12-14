@@ -91,6 +91,20 @@ test.describe("mobile (390 px)", () => {
     expect(await due()).toBe(before);
   });
 
+  test("the card-language select defaults to English, shows the hint, and is a 44 px target", async ({ page }) => {
+    await page.goto("/books/sea-and-sky");
+    const select = page.getByLabel("Card language:");
+    await expect(select).toHaveValue("en");
+    await expect(page.getByText("Applies to cards generated from now on")).toBeVisible();
+    expect((await select.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await select.selectOption("zh-HK");
+    await page.reload();
+    await expect(page.getByLabel("Card language:")).toHaveValue("zh-HK");
+    await page.getByLabel("Card language:").selectOption("en");
+    await page.reload();
+    await expect(page.getByLabel("Card language:")).toHaveValue("en");
+  });
+
   test("serves figures from the book directory only", async ({ request }) => {
     const ok = await request.get("/api/figures/sea-and-sky/figures/tide%20chart.png");
     expect(ok.status()).toBe(200);

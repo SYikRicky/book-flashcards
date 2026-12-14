@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import type Database from "better-sqlite3";
 import { loadChapter } from "../cards";
+import { detectCardLanguage } from "./language";
 
 interface Manifest {
   title: string;
@@ -31,10 +32,10 @@ export async function importBook(
 
   const pruned = db.transaction(() => {
     db.prepare(
-      `insert into books (id, title, page_count, extraction_version, source_dir) values (?, ?, ?, ?, ?)
+      `insert into books (id, title, page_count, extraction_version, source_dir, card_language) values (?, ?, ?, ?, ?, ?)
        on conflict (id) do update set title = excluded.title, page_count = excluded.page_count,
-         extraction_version = excluded.extraction_version, source_dir = excluded.source_dir`,
-    ).run(bookId, manifest.title, manifest.page_count, manifest.extraction_version, dir);
+         extraction_version = excluded.extraction_version, source_dir = excluded.source_dir`, // card_language is kept: the owner may have changed it
+    ).run(bookId, manifest.title, manifest.page_count, manifest.extraction_version, dir, detectCardLanguage(loaded.flatMap(({ chapter }) => chapter.blocks)));
 
     const upsertChapter = db.prepare(
       `insert into chapters (book_id, number, title, path, first_page, last_page) values (?, ?, ?, ?, ?, ?)

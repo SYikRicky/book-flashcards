@@ -29,7 +29,7 @@ chapter_status = generated; re-running skips cards whose front already exists (a
   stays near 0.85 cards per page and never above 50 new cards per run (cards already kept do not count), and a section-rich window is
   worth at least 1 card per section. All numbers live in
   `src/generation/budget.ts` (`BUDGET`). The prompt asks for every distinct idea, one card each, and at least one card
-  per substantive subsection of the outline. Cards are Traditional Chinese (D21); the quote stays in the book's
+  per substantive subsection of the outline. Cards are written in the book's own language by default (D47, supersedes D21); the quote stays in the book's
   language and must sit inside one block (D29).
 - Tests use a fake `CardGenerator` and a fake spawner. The opt-in live check:
   `GENERATE_LIVE=1 pnpm test tests/integration/generate_chapter/live`.
@@ -42,3 +42,16 @@ same title stay distinct). A card covers a section when its quote lies in one of
 section gets one window with the heading as the only outline entry and a quota of 1 to 2 (`GAP_QUOTA`); validation,
 dedupe by front and the one retry are the same as in the main pass (`windowWriter.ts`). Cards added this way are counted
 in `gapFilled`, not in `inserted`.
+
+## Card language (D47)
+
+`front` and `back` follow the book: `books.card_language` is `en` or `zh-HK` (migration 006, default `en`), set at the first
+import by `detectCardLanguage` (30 % or more CJK characters in the first 200 text blocks means `zh-HK`) and never
+overwritten by a re-import. Change it for future generation with `pnpm set-card-language <slug> <en|zh-HK>` or the select on
+the book page. The quote is always the book's original text, in both modes.
+
+    pnpm regenerate-chapter <slug> <n> [--confirm]
+
+Dry run by default (prints how many cards it would delete). With `--confirm`: refuses, deleting nothing, if any of the
+chapter's cards has a `review_state` or `review_log` row; otherwise runs `pnpm backup`, deletes the chapter's cards,
+and runs `generateChapter` (with the gap fill). The chapter's "in review" switch is left alone.
