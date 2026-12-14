@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { FigureThumb } from "../../cards/components/FigureThumb";
 import { splitCloze } from "../../cards/cloze";
 import { primaryButton, secondaryButton } from "../../core/components/styles";
@@ -31,7 +31,7 @@ function startPass({ items, counters, clock }: ReviewPayload, pending: PendingRe
 }
 
 export function ReviewSession({
-  payload,
+  payload: initialPayload,
   pending,
   onGrade,
 }: {
@@ -39,7 +39,9 @@ export function ReviewSession({
   pending: PendingReview[];
   onGrade: (review: PendingReview) => void;
 }) {
-  // The pass lives in this component: a refetch must never reshuffle the queue under the reader.
+  // Frozen at mount: the pass lives in this component, and a refetched queue (which no longer holds cards that
+  // were just graded Again) must never replace the cards or reshuffle the pass under the reader.
+  const [payload] = useState(initialPayload);
   const [pass, setPass] = useState(() => startPass(payload, pending));
   const [revealed, setRevealed] = useState(false);
   const cardId = currentCardId(pass);
@@ -57,7 +59,8 @@ export function ReviewSession({
     [cardId, payload.clock, onGrade],
   );
 
-  useEffect(() => {
+  // Layout effect: the listener must be re-bound in the same task that shows the new state, or a fast key press hits the old closure.
+  useLayoutEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
       if (event.key === " ") {

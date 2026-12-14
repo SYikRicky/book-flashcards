@@ -24,6 +24,11 @@ export function ReviewScreen({ submit }: { submit: SubmitReview }) {
   const [loaded, setLoaded] = useState<Loaded | "failed" | null>(null);
   const [waiting, setWaiting] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  // The latest submit action, kept in a ref so a new function identity never restarts loading or syncing.
+  const submitRef = useRef(submit);
+  useEffect(() => {
+    submitRef.current = submit;
+  });
   const flushing = useRef(false);
   const again = useRef(false);
 
@@ -31,7 +36,7 @@ export function ReviewScreen({ submit }: { submit: SubmitReview }) {
     const pending = await listPending();
     const result = await flushPending(pending, async (review) => {
       try {
-        const outcome = await submit(review.cardId, review.rating, review.clientReviewId, review.reviewedAt);
+        const outcome = await submitRef.current(review.cardId, review.rating, review.clientReviewId, review.reviewedAt);
         return outcome.ok ? "ok" : "drop";
       } catch {
         return "retry";
@@ -41,7 +46,7 @@ export function ReviewScreen({ submit }: { submit: SubmitReview }) {
     await removePending(pending.filter((review) => !stillWaiting.has(review.clientReviewId)).map((review) => review.clientReviewId));
     setWaiting((await listPending()).length);
     if (result.dropped > 0) setNotice(`${result.dropped} review${result.dropped === 1 ? "" : "s"} could not be saved (the card changed on the server).`);
-  }, [submit]);
+  }, []);
 
   // One flush at a time; a request that arrives mid-flush makes it run once more, so no grade is left behind.
   const flush = useCallback(async () => {

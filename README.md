@@ -46,7 +46,7 @@ PDF ──Docling──► chapter JSON (text blocks, figures, captions, page an
 The v1 loop works end to end: extract a PDF, import it, generate cited cards per chapter, scan
 and delete bad ones, then review each day with FSRS (daily limits, progress, streak), also
 offline as an installable app. Decks export to CSV and Anki (`.apkg`). Run it always-on: [docs/run.md](docs/run.md).
-Still to come: Hindsight mirror. Decisions are fixed in
+An optional write-only Hindsight mirror of chapter concepts is available ([docs/hindsight.md](docs/hindsight.md)). Decisions are fixed in
 [DECISIONS.md](DECISIONS.md); the working agreement is in [AGENTIC.md](AGENTIC.md).
 
 ## Layout
@@ -73,7 +73,7 @@ logged-in `claude` CLI, no API key), scan the cards and delete bad ones, then pr
 on the home page each day (Space reveals, 1-4 grade). See [docs/review.md](docs/review.md).
 
 Checks: `pnpm typecheck && pnpm lint && pnpm test`; browser flow: `pnpm exec playwright install chromium && pnpm e2e`.
-Env: `FLASHCARDS_DB` (default `data/flashcards.sqlite`), `EXTRACTED_DIR` (default `data/extracted`),
+Env: `HINDSIGHT_URL` (off unless set), `FLASHCARDS_DB` (default `data/flashcards.sqlite`), `EXTRACTED_DIR` (default `data/extracted`),
 `GENERATOR=fake` for a deterministic stand-in for Claude, `CLAUDE_MODEL` to pick a model.
 
 ## Licence

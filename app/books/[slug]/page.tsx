@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import { listBooks } from "../../../src/books";
 import { GenerateButton } from "../../../src/generation/components/GenerateButton";
 import { panel } from "../../../src/core/components/styles";
+import { SyncConceptsButton } from "../../../src/concepts/components/SyncConceptsButton";
+import { countUnsyncedConcepts } from "../../../src/concepts";
 import { getRuntime, listChapterOverview } from "../../../src/library";
-import { startGenerationAction } from "../../actions";
+import { startGenerationAction, syncBookConceptsAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,7 @@ const STATUS_LABEL = { not_read: "not read", read: "not read", generated: "gener
 
 export default async function ChaptersPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { db } = getRuntime();
+  const { db, sink } = getRuntime();
   const book = listBooks(db).find((b) => b.id === slug);
   if (!book) notFound();
   const chapters = listChapterOverview(db, slug);
@@ -34,6 +36,11 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
           Anki (.apkg)
         </a>
       </p>
+      {sink.enabled && (
+        <div className="mb-4">
+          <SyncConceptsButton slug={slug} unsynced={countUnsyncedConcepts(db, slug)} sync={syncBookConceptsAction} />
+        </div>
+      )}
       <ul className="flex flex-col gap-3">
         {chapters.map((chapter) => (
           <li key={chapter.number} data-testid="chapter" className={`${panel} flex flex-col gap-3`}>
