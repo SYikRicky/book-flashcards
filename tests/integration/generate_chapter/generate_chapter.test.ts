@@ -1,0 +1,126 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import Database from "better-sqlite3";
+import { beforeEach, describe, expect, it } from "vitest";
+import { importBook, listChapters } from "../../../src/books";
+import { listCards } from "../../../src/cards";
+import { migrate } from "../../../src/core/db";
+import { type CandidateCard, type CardGenerator, type GenerateRequest, generateChapter } from "../../../src/generation";
+
+const block = (text: string, page: number) => ({ type: "paragraph", text, page, bbox: [0, 0, 1, 1] });
+const blocks = [
+  block("The moon pulls on the sea.", 1),
+  block("Spring tides are large.", 2),
+  block("Warm air rises.", 8),
+];
+
+const good = (front: string, quote: string, page: number): CandidateCard => ({
+  type: "qa",
+  front,
+  back: "答案",
+  source_page: page,
+  quote,
+  tags: [],
+});
+const moon = good("月亮拉動什麼？", "The moon pulls on the sea.", 1);
+const spring = good("大潮是怎樣的？", "Spring tides are large.", 2);
+const air = good("暖空氣會怎樣？", "Warm air rises.", 8);
+
+class FakeGenerator implements CardGenerator {
+  requests: GenerateRequest[] = [];
+  constructor(private readonly respond: (req: GenerateRequest, call: number) => CandidateCard[]) {}
+  async generate(req: GenerateRequest) {
+    this.requests.push(req);
+    return this.respond(req, this.requests.length);
+  }
+}
+const byWindow = (req: GenerateRequest) => (req.blocks.some((b) => b.page === 8) ? [air] : [moon, spring]);
+
+let db: Database.Database;
+beforeEach(async () => {
+  db = new Database(":memory:");
+  db.pragma("foreign_keys = ON");
+  migrate(db);
+  const dir = join(mkdtempSync(join(tmpdir(), "gen-")), "sea-sky");
+  mkdirSync(dir);
+  writeFileSync(join(dir, "chapter-1.json"), JSON.stringify({ number: 1, title: "Tides", blocks }));
+  writeFileSync(
+    join(dir, "manifest.json"),
+    JSON.stringify({ title: "Sea", page_count: 8, chapters: [{ number: 1, file: "chapter-1.json" }], extraction_version: "v" }),
+  );
+  await importBook(db, dir);
+});
+
+describe("generateChapter", () => {
+  it("inserts valid cards from every window and marks the chapter generated", async () => {
+    const result = await generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 1);
+    expect(result).toEqual({ inserted: 3, rejected: [], skippedDuplicates: 0 });
+    expect(listCards(db, { bookId: "sea-sky", chapter: 1 })).toHaveLength(3);
+    expect(listChapters(db, "sea-sky")[0]?.status).toBe("generated");
+  });
+
+  it("sends the window blocks, the title and a per-window card budget", async () => {
+    const generator = new FakeGenerator(byWindow);
+    await generateChapter(db, generator, "sea-sky", 1);
+    expect(generator.requests).toHaveLength(2);
+    expect(generator.requests[0]).toMatchObject({ chapterTitle: "Tides", language: "zh-HK" });
+    expect(generator.requests[0]?.cardsPerWindow.max).toBeGreaterThanOrEqual(1);
+  });
+
+  it("rejects a fabricated quote with its reasons and does not store it", async () => {
+    const fake = { ...moon, quote: "The moon tugs at the ocean." };
+    const result = await generateChapter(db, new FakeGenerator((req) => (req.blocks.some((b) => b.page === 8) ? [] : [fake])), "sea-sky", 1);
+    expect(result.inserted).toBe(0);
+    expect(result.rejected).toEqual([{ card: fake, reasons: [{ code: "quote_not_on_page", page: 1 }] }]);
+    expect(listCards(db, { bookId: "sea-sky" })).toHaveLength(0);
+  });
+
+  it("retries only the failed items once, and keeps the fixed card", async () => {
+    const fake = { ...moon, quote: "The moon tugs at the ocean." };
+    const generator = new FakeGenerator((req, call) => {
+      if (req.fixes) return [moon];
+      return call === 1 ? [fake, spring] : [];
+    });
+    const result = await generateChapter(db, generator, "sea-sky", 1);
+    expect(result).toEqual({ inserted: 2, rejected: [], skippedDuplicates: 0 });
+    const retry = generator.requests.find((r) => r.fixes);
+    expect(retry?.fixes).toEqual([{ card: fake, reasons: [{ code: "quote_not_on_page", page: 1 }] }]);
+    expect(generator.requests.filter((r) => r.fixes)).toHaveLength(1);
+  });
+
+  it("reports items still invalid after the retry as rejected", async () => {
+    const fake = { ...moon, quote: "still made up" };
+    const result = await generateChapter(db, new FakeGenerator((req) => (req.blocks.some((b) => b.page === 8) ? [] : [fake])), "sea-sky", 1);
+    expect(result.rejected).toHaveLength(1);
+    expect(result.inserted).toBe(0);
+  });
+
+  it("skips duplicates on a second run, leaving kept cards untouched", async () => {
+    await generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 1);
+    const before = listCards(db, { bookId: "sea-sky" });
+    const again = await generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 1);
+    expect(again).toEqual({ inserted: 0, rejected: [], skippedDuplicates: 3 });
+    expect(listCards(db, { bookId: "sea-sky" })).toEqual(before);
+  });
+
+  it("dedupes by normalised front, ignoring whitespace differences", async () => {
+    await generateChapter(db, new FakeGenerator(() => [moon]), "sea-sky", 1);
+    const spaced = { ...moon, front: "  月亮拉動什麼？ " };
+    const result = await generateChapter(db, new FakeGenerator((req) => (req.blocks.some((b) => b.page === 8) ? [] : [spaced])), "sea-sky", 1);
+    expect(result.skippedDuplicates).toBe(1);
+  });
+
+  it("calls onProgress once per window", async () => {
+    const seen: unknown[] = [];
+    await generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 1, { onProgress: (p) => seen.push(p) });
+    expect(seen).toEqual([
+      { window: 1, windows: 2, inserted: 2 },
+      { window: 2, windows: 2, inserted: 3 },
+    ]);
+  });
+
+  it("throws for a chapter that was never imported", async () => {
+    await expect(generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 9)).rejects.toThrow(/chapter/i);
+  });
+});
