@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ProgressBar } from "../src/core/components/ProgressBar";
 import { panel, primaryButton, secondaryButton } from "../src/core/components/styles";
 import { getLibrary, getRuntime, listImportable } from "../src/library";
+import { PrefetchToday } from "../src/review/components/PrefetchToday";
 import { getBookProgress, getStreakDays, getTodayCounters, getTodayQueue } from "../src/review";
 import { importBookAction } from "./actions";
 
@@ -33,9 +34,12 @@ export default function LibraryPage() {
             </p>
           </div>
           {due > 0 ? (
-            <Link href="/review" className={primaryButton}>
-              Start review
-            </Link>
+            <>
+              <Link href="/review" className={primaryButton}>
+                Start review
+              </Link>
+              <PrefetchToday />
+            </>
           ) : (
             <p className="inline-flex min-h-11 items-center justify-center rounded-lg bg-zinc-100 px-4 text-sm text-zinc-500 dark:bg-zinc-800">
               All caught up

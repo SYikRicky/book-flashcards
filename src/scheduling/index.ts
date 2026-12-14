@@ -89,3 +89,18 @@ export function formatInterval(from: Date, to: Date): string {
   if (ms < 365 * DAY) return `${compact(ms / (30 * DAY))}mo`;
   return `${compact(ms / (365 * DAY))}y`;
 }
+
+/** A `CardState` with dates as ISO strings, safe to send to the browser or store as JSON. */
+export type CardStateJson = Omit<CardState, "due" | "lastReview"> & { due: string; lastReview: string | null };
+
+export const stateToJson = (state: CardState): CardStateJson => ({
+  ...state,
+  due: state.due.toISOString(),
+  lastReview: state.lastReview?.toISOString() ?? null,
+});
+
+export const stateFromJson = (json: CardStateJson): CardState => ({
+  ...json,
+  due: new Date(json.due),
+  lastReview: json.lastReview ? new Date(json.lastReview) : null,
+});

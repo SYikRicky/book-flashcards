@@ -24,7 +24,16 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
           ← Library
         </Link>
       </p>
-      <h1 className="mb-4 text-xl font-semibold">{book.title}</h1>
+      <h1 className="mb-2 text-xl font-semibold">{book.title}</h1>
+      <p className="mb-4 flex flex-wrap items-center gap-x-4 text-sm">
+        <span className="text-zinc-600 dark:text-zinc-400">Export deck:</span>
+        <a href={`/books/${slug}/export.csv`} download className="inline-flex min-h-11 items-center underline">
+          CSV
+        </a>
+        <a href={`/books/${slug}/export.apkg`} download className="inline-flex min-h-11 items-center underline">
+          Anki (.apkg)
+        </a>
+      </p>
       <ul className="flex flex-col gap-3">
         {chapters.map((chapter) => (
           <li key={chapter.number} data-testid="chapter" className={`${panel} flex flex-col gap-3`}>

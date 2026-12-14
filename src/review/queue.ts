@@ -41,6 +41,13 @@ const rowToState = (row: StateRow): CardState => ({
   lastReview: row.last_review ? new Date(row.last_review) : null,
 });
 
+function isGradable(db: Database.Database, state: CardState, now: Date): boolean {
+  if (state.state === "new" || state.due.getTime() <= now.getTime()) return true;
+  if (state.state === "review") return false;
+  const { timezone, rolloverHour } = getSettings(db);
+  return studyDay(state.due, timezone, rolloverHour) === studyDay(now, timezone, rolloverHour);
+}
+
 /** Review state of a card, or a fresh new-card state when it has never been reviewed. */
 export function getCardState(db: Database.Database, cardId: string, now: Date): CardState {
   const row = db.prepare("select * from review_state where card_id = ?").get(cardId) as StateRow | undefined;
@@ -94,12 +101,23 @@ export function getTodayQueue(db: Database.Database, now: Date): QueueItem[] {
   );
 }
 
-/** Grades one card: writes the new state and a log row in one transaction; a card that is not due is rejected. */
-export function submitReview(db: Database.Database, cardId: string, rating: Rating, now: Date): CardState {
+/**
+ * Grades one card: writes the new state and a log row in one transaction.
+ * A review-state card that is not due is rejected; a (re)learning card may be graded again any time
+ * that same study day (it comes back at the end of the pass). With a `clientReviewId`, repeating the
+ * same review is a no-op, so an offline client can replay safely.
+ */
+export function submitReview(db: Database.Database, cardId: string, rating: Rating, now: Date, clientReviewId?: string): CardState {
   return db.transaction(() => {
     if (!db.prepare("select 1 from cards where id = ?").get(cardId)) throw new Error(`Unknown card ${cardId}`);
+    if (
+      clientReviewId &&
+      db.prepare("select 1 from review_log where card_id = ? and client_review_id = ?").get(cardId, clientReviewId)
+    ) {
+      return getCardState(db, cardId, now);
+    }
     const before = getCardState(db, cardId, now);
-    if (before.state !== "new" && before.due.getTime() > now.getTime()) throw new Error(`Card ${cardId} is not due yet`);
+    if (!isGradable(db, before, now)) throw new Error(`Card ${cardId} is not due yet`);
 
     const after = gradeCard(before, rating, now);
     db.prepare(
@@ -120,13 +138,9 @@ export function submitReview(db: Database.Database, cardId: string, rating: Rati
       state: PHASES.indexOf(after.state),
       lastReview: after.lastReview?.toISOString() ?? null,
     });
-    db.prepare("insert into review_log (card_id, rating, reviewed_at, state_before, due_before) values (?, ?, ?, ?, ?)").run(
-      cardId,
-      rating,
-      now.toISOString(),
-      PHASES.indexOf(before.state),
-      before.due.toISOString(),
-    );
+    db.prepare(
+      "insert into review_log (card_id, rating, reviewed_at, state_before, due_before, client_review_id) values (?, ?, ?, ?, ?, ?)",
+    ).run(cardId, rating, now.toISOString(), PHASES.indexOf(before.state), before.due.toISOString(), clientReviewId ?? null);
     return after;
   })();
 }

@@ -1,9 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ServiceWorkerRegistration } from "../src/core/components/ServiceWorkerRegistration";
 import "./globals.css";
 
-export const metadata = { title: "book-flashcards" };
-export const viewport = { width: "device-width", initialScale: 1 };
+export const metadata = {
+  title: "book-flashcards",
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Flashcards", statusBarStyle: "default" as const },
+};
+export const viewport = { width: "device-width", initialScale: 1, themeColor: "#1d4ed8" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -17,6 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="mx-auto max-w-2xl px-4 py-6">{children}</main>
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );

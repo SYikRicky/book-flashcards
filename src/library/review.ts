@@ -1,15 +1,8 @@
 import type Database from "better-sqlite3";
 import { getChapter } from "../books";
 import { type Card, figureCaption, figureUrl } from "../cards";
-import { getCardState, getTodayCounters, getTodayQueue, type ReviewCardView, type TodayCounters } from "../review";
-import { formatInterval, previewIntervals, Rating } from "../scheduling";
-
-export interface ReviewPayload {
-  items: ReviewCardView[];
-  counters: TodayCounters;
-  /** New cards that exist but are held back by today's new-card limit. */
-  newWaiting: number;
-}
+import { getCardState, getSettings, getTodayCounters, getTodayQueue, type ReviewCardView, type ReviewPayload } from "../review";
+import { stateToJson } from "../scheduling";
 
 /** Everything the review screen needs for today: the queue as displayable cards plus the day's counters. */
 export async function getReviewPayload(db: Database.Database, now: Date): Promise<ReviewPayload> {
@@ -30,7 +23,6 @@ export async function getReviewPayload(db: Database.Database, now: Date): Promis
     const key = `${card.book_id}/${card.chapter}`;
     if (card.figure_path && !captions.has(key)) captions.set(key, await getChapter(db, card.book_id, card.chapter));
     const chapter = captions.get(key);
-    const preview = previewIntervals(getCardState(db, cardId, now), now);
     items.push({
       id: card.id,
       kind,
@@ -42,15 +34,16 @@ export async function getReviewPayload(db: Database.Database, now: Date): Promis
       ...(card.figure_path
         ? { figure: { url: figureUrl(card.book_id, card.figure_path), caption: chapter ? figureCaption(chapter, card.figure_path) : undefined } }
         : {}),
-      intervals: {
-        [Rating.Again]: formatInterval(now, preview[Rating.Again]),
-        [Rating.Hard]: formatInterval(now, preview[Rating.Hard]),
-        [Rating.Good]: formatInterval(now, preview[Rating.Good]),
-        [Rating.Easy]: formatInterval(now, preview[Rating.Easy]),
-      },
+      state: stateToJson(getCardState(db, cardId, now)),
     });
   }
 
   const unseen = db.prepare("select count(*) from cards c left join review_state s on s.card_id = c.id where s.card_id is null").pluck().get() as number;
-  return { items, counters: getTodayCounters(db, now), newWaiting: unseen - items.filter((item) => item.kind === "new").length };
+  const { timezone, rolloverHour } = getSettings(db);
+  return {
+    items,
+    counters: getTodayCounters(db, now),
+    newWaiting: unseen - items.filter((item) => item.kind === "new").length,
+    clock: { timezone, rolloverHour },
+  };
 }

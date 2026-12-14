@@ -12,7 +12,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "import-book": "tsx src/books/cli.ts",
-    "generate": "tsx src/generation/cli.ts"
+    "generate": "tsx src/generation/cli.ts",
+    "backup": "tsx src/core/db/backupCli.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

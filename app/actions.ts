@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { deleteCard } from "../src/cards";
-import { submitReview } from "../src/review";
+import { submitReview, type SubmitResult } from "../src/review";
 import { Rating } from "../src/scheduling";
 import { getRuntime, importExtracted, startGeneration } from "../src/library";
 
@@ -27,8 +27,17 @@ export async function deleteCardAction(id: string, slug: string, chapter: number
   revalidatePath("/");
 }
 
-export async function submitReviewAction(cardId: string, rating: number): Promise<void> {
-  if (!Object.values(Rating).includes(rating as Rating)) throw new Error(`Invalid grade ${rating}`);
-  submitReview(getRuntime().db, cardId, rating as Rating, new Date());
+/** Stores one review. A repeated `clientReviewId` is a no-op, so the offline client can replay safely. */
+export async function submitReviewAction(cardId: string, rating: number, clientReviewId: string, reviewedAt: string): Promise<SubmitResult> {
+  if (!Object.values(Rating).includes(rating as Rating)) return { ok: false, error: `Invalid grade ${rating}` };
+  const reviewed = new Date(reviewedAt);
+  if (!clientReviewId || clientReviewId.length > 64 || Number.isNaN(reviewed.getTime())) return { ok: false, error: "Invalid review" };
+  const now = new Date(Math.min(reviewed.getTime(), Date.now()));
+  try {
+    submitReview(getRuntime().db, cardId, rating as Rating, now, clientReviewId);
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Review refused" };
+  }
   revalidatePath("/");
+  return { ok: true };
 }

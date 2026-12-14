@@ -1,5 +1,5 @@
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { makePng } from "./png";
 
 export const E2E_TMP = join(__dirname, ".tmp");
@@ -8,7 +8,12 @@ const block = (text: string, page: number) => ({ type: "paragraph", text, page, 
 
 /** Seeds a clean DB location and a tiny extracted book (original text) for the E2E run. */
 export default function globalSetup() {
-  rmSync(E2E_TMP, { recursive: true, force: true });
+  mkdirSync(E2E_TMP, { recursive: true });
+  // The web server already has this run's database open (see playwright.config.ts): only drop old runs' files.
+  for (const name of readdirSync(E2E_TMP)) {
+    if (name.startsWith("flashcards-") && !name.startsWith(basename(process.env.E2E_DB ?? ""))) rmSync(join(E2E_TMP, name), { force: true });
+  }
+  rmSync(join(E2E_TMP, "extracted"), { recursive: true, force: true });
   const dir = join(E2E_TMP, "extracted", "sea-and-sky");
   mkdirSync(dir, { recursive: true });
   const chapters = [

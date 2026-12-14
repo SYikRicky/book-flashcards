@@ -3,6 +3,9 @@ import { defineConfig } from "@playwright/test";
 
 const tmp = join(__dirname, "e2e", ".tmp");
 const port = 3100;
+// One database file per run, chosen here in the runner (workers inherit it): the web server starts before
+// globalSetup, so setup must never delete a file the server already has open.
+process.env.E2E_DB ??= join(tmp, `flashcards-${Date.now()}.sqlite`);
 
 export default defineConfig({
   testDir: "e2e",
@@ -16,7 +19,7 @@ export default defineConfig({
     timeout: 240_000,
     reuseExistingServer: false,
     env: {
-      FLASHCARDS_DB: join(tmp, "flashcards.sqlite"),
+      FLASHCARDS_DB: process.env.E2E_DB,
       EXTRACTED_DIR: join(tmp, "extracted"),
       GENERATOR: "fake",
     },
