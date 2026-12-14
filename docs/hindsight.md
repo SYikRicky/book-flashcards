@@ -23,7 +23,7 @@ cards kept ─► buildConceptEntry ─► concept_outbox (hash) ─► Hindsigh
   Its default LLM provider (openai) needs a key to extract facts. Without a key use `HINDSIGHT_API_LLM_PROVIDER=ollama`
   or `none` (stores chunks only; no key; `configuration.mdx`). Health: `GET /health`. Then `HINDSIGHT_URL=http://127.0.0.1:8888 pnpm dev` (`HINDSIGHT_API_KEY`, `HINDSIGHT_BANK` optional).
 - **What is sent:** the title `Book — Chapter n: Title` and one line per kept card: `front → back (p.N: "quote")`.
-  Built from the stored cards only (no model call); deleted cards disappear on the next sync. Re-sent only when the text changes.
+  Built from the stored cards only (no model call); deleted cards disappear on the next sync (a chapter with no cards is not sent, so its last entry stays). Re-sent only when the text changes.
 - **When:** after a chapter is generated, when you leave its scan screen, and with **Sync concepts** on the book page
   (shown only when Hindsight is on; it shows how many entries are waiting or failed).
 - **Verified:** unit tests with a stubbed `fetch`, and an integration test against a local HTTP stand-in that checks

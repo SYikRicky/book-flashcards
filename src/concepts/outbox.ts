@@ -18,42 +18,68 @@ interface OutboxRow {
 
 const hashOf = (title: string, text: string): string => createHash("sha256").update(title).update("\0").update(text).digest("hex");
 
+// Syncs of the same entry run one after another, each re-reading the cards, so the last one always carries the newest text.
+const queues = new Map<string, Promise<unknown>>();
+function inTurn<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const run = (queues.get(key) ?? Promise.resolve()).then(task, task);
+  const tail = run.catch(() => undefined);
+  queues.set(key, tail);
+  void tail.then(() => queues.get(key) === tail && queues.delete(key));
+  return run;
+}
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
 /**
  * Sends the chapter's concept entry unless the sink is off, the chapter has no cards, or the same payload
- * was already sent. A failure is recorded and retried on the next sync; this never throws.
+ * was already sent. The entry is queued as `pending` first; a failure is recorded as `failed` and retried on
+ * the next sync. This never throws: the mirror must not break anything the owner sees.
  */
-export async function syncChapterConcepts(db: Database.Database, sink: ConceptSink, bookId: string, chapterNo: number): Promise<SyncResult> {
-  const skipped: SyncResult = { sent: 0, failed: 0, skipped: 1 };
-  if (!sink.enabled) return skipped;
+export function syncChapterConcepts(db: Database.Database, sink: ConceptSink, bookId: string, chapterNo: number): Promise<SyncResult> {
+  if (!sink.enabled) return Promise.resolve(SKIPPED);
+  return inTurn(`${bookId}/${chapterNo}`, async () => {
+    try {
+      return await syncNow(db, sink, bookId, chapterNo);
+    } catch (error) {
+      console.warn(`concept sync failed for ${bookId}/${chapterNo}: ${messageOf(error)}`);
+      return { sent: 0, failed: 1, skipped: 0 };
+    }
+  });
+}
+
+const SKIPPED: SyncResult = { sent: 0, failed: 0, skipped: 1 };
+
+async function syncNow(db: Database.Database, sink: ConceptSink, bookId: string, chapterNo: number): Promise<SyncResult> {
   const info = db
     .prepare("select b.title as book, c.title as chapter from chapters c join books b on b.id = c.book_id where c.book_id = ? and c.number = ?")
     .get(bookId, chapterNo) as { book: string; chapter: string } | undefined;
   const cards = listCards(db, { bookId, chapter: chapterNo });
-  if (!info || cards.length === 0) return skipped;
+  if (!info || cards.length === 0) return SKIPPED;
 
   const entry = buildConceptEntry({ id: bookId, title: info.book }, { number: chapterNo, title: info.chapter }, cards);
   const hash = hashOf(entry.title, entry.text);
   const row = db.prepare("select payload_hash, attempts, status from concept_outbox where entry_id = ?").get(entry.id) as OutboxRow | undefined;
-  if (row?.status === "sent" && row.payload_hash === hash) return skipped;
+  if (row?.status === "sent" && row.payload_hash === hash) return SKIPPED;
 
   const attempts = row && row.payload_hash === hash ? row.attempts + 1 : 1;
+  record(db, { id: entry.id, hash, status: "pending", attempts, error: null });
   try {
     await sink.retain(entry);
-    record(db, entry.id, hash, "sent", null, attempts);
+    record(db, { id: entry.id, hash, status: "sent", attempts, error: null });
     return { sent: 1, failed: 0, skipped: 0 };
   } catch (error) {
-    record(db, entry.id, hash, "failed", error instanceof Error ? error.message : String(error), attempts);
-    console.warn(`concept sync failed for ${entry.id}: ${error instanceof Error ? error.message : error}`);
+    record(db, { id: entry.id, hash, status: "failed", attempts, error: messageOf(error) });
+    console.warn(`concept sync failed for ${entry.id}: ${messageOf(error)}`);
     return { sent: 0, failed: 1, skipped: 0 };
   }
 }
 
-function record(db: Database.Database, id: string, hash: string, status: "sent" | "failed", error: string | null, attempts: number): void {
+function record(db: Database.Database, row: { id: string; hash: string; status: "pending" | "sent" | "failed"; attempts: number; error: string | null }): void {
   db.prepare(
     `insert into concept_outbox (entry_id, payload_hash, status, attempts, last_error) values (@id, @hash, @status, @attempts, @error)
      on conflict (entry_id) do update set payload_hash = @hash, status = @status, attempts = @attempts, last_error = @error,
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
-  ).run({ id, hash, status, attempts, error });
+  ).run(row);
 }
 
 /** Syncs every chapter of a book that has cards; the totals add up the per-chapter results. */

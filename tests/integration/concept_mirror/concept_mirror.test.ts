@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteCard, listCards } from "../../../src/cards";
 import { HindsightSink, NoopSink, syncBookConcepts } from "../../../src/concepts";
 import { migrate } from "../../../src/core/db";
@@ -62,8 +62,7 @@ describe("concept mirror", () => {
     const sink = new HindsightSink({ url, bank: "book-flashcards", apiKey: "k" });
     await startGeneration({ db, jobs, generator: new FakeGenerator(), sink }, "sea-sky", 1);
     await jobs.settled("sea-sky/1");
-
-    expect(received).toHaveLength(1);
+    await vi.waitFor(() => expect(received).toHaveLength(1));
     expect(received[0]).toMatchObject({ method: "POST", url: "/v1/default/banks/book-flashcards/memories", authorization: "Bearer k" });
     const [item] = received[0]!.body.items;
     expect(item?.document_id).toBe("book:sea-sky/chapter:1");
@@ -74,6 +73,7 @@ describe("concept mirror", () => {
     const sink = new HindsightSink({ url, bank: "b" });
     await startGeneration({ db, jobs, generator: new FakeGenerator(), sink }, "sea-sky", 1);
     await jobs.settled("sea-sky/1");
+    await vi.waitFor(() => expect(received).toHaveLength(1));
     expect(await syncBookConcepts(db, sink, "sea-sky")).toEqual({ sent: 0, failed: 0, skipped: 1 });
 
     deleteCard(db, listCards(db, { bookId: "sea-sky" })[0]!.id);
@@ -88,7 +88,9 @@ describe("concept mirror", () => {
     await jobs.settled("sea-sky/1");
     expect(jobs.get("sea-sky/1")?.status).toBe("done");
     expect(listCards(db, { bookId: "sea-sky" }).length).toBeGreaterThan(0);
-    expect(db.prepare("select status, last_error from concept_outbox").get()).toMatchObject({ status: "failed", last_error: expect.stringContaining("503") });
+    await vi.waitFor(() =>
+      expect(db.prepare("select status, last_error from concept_outbox").get()).toMatchObject({ status: "failed", last_error: expect.stringContaining("503") }),
+    );
 
     status = 200;
     expect(await syncBookConcepts(db, sink, "sea-sky")).toEqual({ sent: 1, failed: 0, skipped: 0 });

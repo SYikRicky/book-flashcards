@@ -58,6 +58,45 @@ describe("syncChapterConcepts", () => {
     expect(countUnsyncedConcepts(db, "book")).toBe(0);
   });
 
+  it("queues the entry as pending while it is being sent", async () => {
+    let statusDuringSend: unknown;
+    const sink: ConceptSink = {
+      enabled: true,
+      retain: async () => {
+        statusDuringSend = db.prepare("select status from concept_outbox").pluck().get();
+      },
+    };
+    await syncChapterConcepts(db, sink, "book", 1);
+    expect(statusDuringSend).toBe("pending");
+  });
+
+  it("runs overlapping syncs of one chapter in turn, so the newest cards are sent last", async () => {
+    const texts: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const sink: ConceptSink = {
+      enabled: true,
+      retain: async (entry) => {
+        texts.push(entry.text);
+        if (texts.length === 1) await gate;
+      },
+    };
+    const first = syncChapterConcepts(db, sink, "book", 1);
+    await Promise.resolve();
+    db.prepare("delete from cards where id = 'book-c1-001'").run();
+    const second = syncChapterConcepts(db, sink, "book", 1);
+    release();
+    await Promise.all([first, second]);
+    expect(texts).toHaveLength(2);
+    expect(texts[1]).not.toContain("book-c1-001");
+    expect(db.prepare("select status from concept_outbox").pluck().get()).toBe("sent");
+  });
+
+  it("never throws, even if the database fails", async () => {
+    db.exec("drop table concept_outbox");
+    await expect(syncChapterConcepts(db, new FakeSink(), "book", 1)).resolves.toEqual({ sent: 0, failed: 1, skipped: 0 });
+  });
+
   it("does nothing for a chapter without cards", async () => {
     db.prepare("delete from cards where chapter = 2").run();
     const sink = new FakeSink();

@@ -11,7 +11,7 @@ function sourceFiles(dir: string): string[] {
 describe("Hindsight stays out of scheduling (D14)", () => {
   for (const feature of ["scheduling", "review"]) {
     it(`nothing under src/${feature}/ imports src/concepts/`, () => {
-      const offenders = sourceFiles(join("src", feature)).filter((file) => /from\s+["'][^"']*concepts[^"']*["']/.test(readFileSync(file, "utf8")));
+      const offenders = sourceFiles(join("src", feature)).filter((file) => /["'][^"']*\/concepts(\/[^"']*)?["']/.test(readFileSync(file, "utf8")));
       expect(offenders).toEqual([]);
     });
   }

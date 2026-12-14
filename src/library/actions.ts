@@ -29,7 +29,7 @@ export async function startGeneration(deps: GenerationDeps, bookId: string, chap
   if (jobs.get(key)?.status !== "running") markChapterRead(db, bookId, chapterNo);
   return jobs.start(key, async (onProgress) => {
     const result = await generateChapter(db, generator, bookId, chapterNo, { onProgress });
-    await syncChapterConcepts(db, sink, bookId, chapterNo); // never throws: the mirror must not fail generation
+    void syncChapterConcepts(db, sink, bookId, chapterNo); // fire and forget: a slow or down mirror never holds up generation
     return result;
   });
 }
