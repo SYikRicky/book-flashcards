@@ -19,7 +19,8 @@ chapter_status = generated; re-running skips cards whose front already exists (a
 - Prompts: `src/generation/prompts/generate.md` and `fix.md` (plain files, edit freely).
 - The prompt goes to the CLI on stdin; tools are disabled (`--tools ""`); `CLAUDE_MODEL`
   selects a model, otherwise the CLI default. 180 s timeout per call.
-- **Windows** break at heading blocks once a window holds >= 1,800 characters (about 1 page), never span more than 5
+- **Windows** break at heading blocks once a window holds >= 1,000 characters (about half a page) or one substantive section
+  (a heading with >= 500 characters under it), so each section gets its own window; never span more than 5
   pages, and a trailing window under 800 characters merges into the previous one. Labels such as `User prompt:` or
   `SYSTEM` are not section headings. A window carries its outline (the headings inside it) into the prompt.
 - **Budget (D43, replaces D31):** per window about one card per 1,200 characters (or 1 per section: a heading with >= 500 characters under it), 2 to 6, then scaled so the chapter

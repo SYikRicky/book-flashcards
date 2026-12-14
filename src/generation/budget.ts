@@ -1,7 +1,7 @@
 /** Every number that shapes windows and card quotas, in one place (documented in docs/generation.md). */
 export const BUDGET = {
-  /** A window may end at a heading once it holds this much text (about 1 page). */
-  minWindowChars: 1800,
+  /** A window may end at a heading once it holds this much text (about half a page). */
+  minWindowChars: 1000,
   /** A window never spans more than this many distinct pages. */
   maxWindowPages: 5,
   /** A trailing window smaller than this is merged into the previous one. */

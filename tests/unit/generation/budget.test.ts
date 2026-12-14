@@ -6,7 +6,7 @@ const windows = (chars: number[], pages: number) => allocateQuotas(chars.map((c)
 describe("budget constants", () => {
   it("are the documented values", () => {
     expect(BUDGET).toEqual({
-      minWindowChars: 1800,
+      minWindowChars: 1000,
       maxWindowPages: 5,
       sliverChars: 800,
       charsPerCard: 1200,

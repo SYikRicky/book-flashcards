@@ -53,6 +53,11 @@ describe("splitIntoWindows", () => {
     expect(windows.map((w) => w.outline)).toEqual([["Intro"], ["Second"]]);
   });
 
+  it("gives each substantive section its own window, even when the window is small", () => {
+    const blocks = [head("One", 1), long(1, 600), head("Two", 1), long(1, 600), head("Three", 2), long(2, 900)];
+    expect(splitIntoWindows(chapter(blocks)).map((w) => w.outline)).toEqual([["One"], ["Two"], ["Three"]]);
+  });
+
   it("counts a heading as a section only once enough text sits under it", () => {
     const blocks = [head("Real", 1), long(1, 600), head("Stub", 1), para("two lines", 1), head("Real too", 1), long(1, 700)];
     expect(splitIntoWindows(chapter(blocks))[0]?.sections).toBe(2);

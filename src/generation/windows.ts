@@ -21,7 +21,7 @@ const isSectionHeading = (block: Block): boolean => block.type === "heading" && 
 
 /**
  * Groups a chapter's blocks into windows (pure, deterministic). A window ends at a section heading once it holds
- * `minWindowChars` of text, is forced to end before a sixth distinct page, and a trailing window smaller than
+ * `minWindowChars` of text or one substantive section (so short sections are never buried in a bigger neighbour), is forced to end before a sixth distinct page, and a trailing window smaller than
  * `sliverChars` merges into the previous one. Blocks are never split and page order is kept.
  */
 export function splitIntoWindows(chapter: Chapter): GenerationWindow[] {
@@ -33,7 +33,7 @@ export function splitIntoWindows(chapter: Chapter): GenerationWindow[] {
 
   for (const block of blocks) {
     const startsSection = isSectionHeading(block);
-    const full = current !== undefined && current.chars >= BUDGET.minWindowChars;
+    const full = current !== undefined && (current.chars >= BUDGET.minWindowChars || current.sections >= 1);
     const tooManyPages = current !== undefined && !pages.has(block.page) && pages.size >= BUDGET.maxWindowPages;
     if (!current || tooManyPages || (startsSection && full)) {
       current = { blocks: [], outline: [], chars: 0, sections: 0 };
