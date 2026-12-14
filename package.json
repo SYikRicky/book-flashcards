@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "import-book": "tsx src/books/cli.ts"
+    "import-book": "tsx src/books/cli.ts",
+    "generate": "tsx src/generation/cli.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

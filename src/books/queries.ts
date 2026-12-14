@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
 import { type Chapter, loadChapter } from "../cards";
-import type { Book, ChapterRow } from "./types";
+import type { Book, ChapterRow, ChapterStatus } from "./types";
 
 const CHAPTER_SELECT = `select c.book_id, c.number, c.title, c.path, c.first_page, c.last_page, s.status
   from chapters c join chapter_status s on s.book_id = c.book_id and s.number = c.number`;
@@ -19,4 +19,8 @@ export async function getChapter(db: Database.Database, bookId: string, number: 
     | { path: string }
     | undefined;
   return row ? loadChapter(row.path) : null;
+}
+
+export function setChapterStatus(db: Database.Database, bookId: string, number: number, status: ChapterStatus): void {
+  db.prepare("update chapter_status set status = ? where book_id = ? and number = ?").run(status, bookId, number);
 }
