@@ -23,12 +23,12 @@ describe("splitIntoWindows", () => {
   });
 
   it("keeps several blocks on one page in one window", () => {
-    const windows = splitIntoWindows(chapter([block("a", 1), block("b", 1), block("c", 7)]), 6);
+    const windows = splitIntoWindows(chapter([block("a", 1), block("b", 1), block("c", 7)]), 1);
     expect(windows.map((w) => w.map((b) => b.text))).toEqual([["a", "b"], ["c"]]);
   });
 
-  it("skips empty windows when pages are missing", () => {
-    const windows = splitIntoWindows(chapter([block("a", 1), block("z", 40)]), 6);
+  it("creates no empty window for a gap in page numbers", () => {
+    const windows = splitIntoWindows(chapter([block("a", 1), block("z", 40)]), 1);
     expect(windows).toHaveLength(2);
   });
 
