@@ -13,6 +13,7 @@ const chapter: Chapter = {
       page: 2,
       bbox: [0, 0, 1, 1],
     },
+    { type: "paragraph", text: "A well-\nknown fact about tides.", page: 2, bbox: [0, 0, 1, 1] },
     { type: "paragraph", text: "月亮令海水漲退。", page: 2, bbox: [0, 0, 1, 1] },
     {
       type: "figure",
@@ -91,6 +92,18 @@ describe("validateCard", () => {
     expect(reasonsOf({ ...qa, source_page: 2, quote: "月亮令海水漲退。", figure_path: "figures/f1.png" })).toEqual([
       "figure_not_on_page",
     ]);
+  });
+  it("reports invalid_type for a missing or unknown type", () => {
+    expect(reasonsOf({ ...qa, type: undefined })).toEqual(["invalid_type"]);
+    expect(reasonsOf({ ...qa, type: "essay" as never })).toEqual(["invalid_type"]);
+  });
+  it("treats an empty figure_path as present and invalid", () => {
+    expect(reasonsOf({ ...qa, figure_path: "" })).toEqual(["figure_not_on_page"]);
+  });
+  it("matches a hyphenated compound split across lines, with the hyphen kept or joined", () => {
+    const onPage2 = { ...qa, source_page: 2 };
+    expect(validateCard({ ...onPage2, quote: "A well-known fact about tides." }, chapter)).toEqual({ ok: true });
+    expect(validateCard({ ...onPage2, quote: "A wellknown fact about tides." }, chapter)).toEqual({ ok: true });
   });
   it("reports every reason at once", () => {
     expect(reasonsOf({ ...qa, front: "", quote: "nope", figure_path: "x.png" })).toEqual([

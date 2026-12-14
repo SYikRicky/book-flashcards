@@ -11,6 +11,9 @@ describe("normalizeText", () => {
   it("joins line-break hyphenation", () => {
     expect(normalizeText("inter-\nnational")).toBe("international");
   });
+  it("can keep the hyphen at a line break", () => {
+    expect(normalizeText("well-\nknown", "keep")).toBe("well-known");
+  });
   it("keeps a real hyphen inside a line", () => {
     expect(normalizeText("well-known")).toBe("well-known");
   });
