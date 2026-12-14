@@ -1,3 +1,3 @@
 export { importBook } from "./import";
-export { getChapter, listBooks, listChapters } from "./queries";
+export { getChapter, listBooks, listChapters, setChapterStatus } from "./queries";
 export type { Book, ChapterRow, ChapterStatus } from "./types";

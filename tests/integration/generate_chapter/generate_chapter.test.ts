@@ -12,6 +12,7 @@ const block = (text: string, page: number) => ({ type: "paragraph", text, page, 
 const blocks = [
   block("The moon pulls on the sea.", 1),
   block("Spring tides are large.", 2),
+  ...[3, 4, 5, 6, 7].map((page) => block(`Filler paragraph ${page}.`, page)),
   block("Warm air rises.", 8),
 ];
 
