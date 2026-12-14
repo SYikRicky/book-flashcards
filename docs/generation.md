@@ -13,6 +13,8 @@ chapter JSON ──splitIntoWindows (at headings)──► window + outline + qu
                                                          │ still invalid
                                                          ▼
                                               rejected (counted, never stored)
+gap fill: every substantive section (>= 400 chars of text under its heading) with no card gets its own window, quota 1-2
+                       (outline = that heading); a second run finds nothing.
 chapter_status = generated; re-running skips cards whose front already exists (also across windows of one run).
 ```
 
@@ -31,3 +33,12 @@ chapter_status = generated; re-running skips cards whose front already exists (a
   language and must sit inside one block (D29).
 - Tests use a fake `CardGenerator` and a fake spawner. The opt-in live check:
   `GENERATE_LIVE=1 pnpm test tests/integration/generate_chapter/live`.
+
+## Gap fill (D46)
+
+`generateChapter` ends with `fillGaps`, and `pnpm generate <slug> <n> --fill-gaps` runs only that pass. A section is the
+heading plus the blocks up to the next section heading (same position-based rule as the windows; two sections with the
+same title stay distinct). A card covers a section when its quote lies in one of the section's blocks. Each uncovered
+section gets one window with the heading as the only outline entry and a quota of 1 to 2 (`GAP_QUOTA`); validation,
+dedupe by front and the one retry are the same as in the main pass (`windowWriter.ts`). Cards added this way are counted
+in `gapFilled`, not in `inserted`.

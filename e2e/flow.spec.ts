@@ -69,6 +69,28 @@ test.describe("mobile (390 px)", () => {
     }
   });
 
+  test("switching a chapter out of review drops its new cards from the home count, and back", async ({ page }) => {
+    const due = async () => Number((await page.getByRole("heading", { name: /^Review \(/ }).innerText()).match(/\((\d+) due\)/)?.[1]);
+    await page.goto("/");
+    const before = await due();
+    await page.goto("/books/sea-and-sky");
+    const first = page.getByTestId("chapter").first();
+    const cards = Number((await first.innerText()).match(/(\d+) cards/)?.[1]);
+    const toggle = first.getByRole("switch");
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await expect(first).toContainText("Not in review");
+    await page.screenshot({ path: `${SHOTS}/011-chapters-review-switch-390.png`, clip: { x: 0, y: 0, width: 390, height: 360 } });
+    await page.goto("/");
+    expect(await due()).toBe(Math.max(0, before - cards));
+    await page.goto("/books/sea-and-sky");
+    await page.getByTestId("chapter").first().getByRole("switch").click();
+    await expect(page.getByTestId("chapter").first()).toContainText("In review");
+    await page.goto("/");
+    expect(await due()).toBe(before);
+  });
+
   test("serves figures from the book directory only", async ({ request }) => {
     const ok = await request.get("/api/figures/sea-and-sky/figures/tide%20chart.png");
     expect(ok.status()).toBe(200);

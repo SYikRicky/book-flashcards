@@ -1,8 +1,9 @@
 import type Database from "better-sqlite3";
 import { getChapter, setChapterStatus } from "../books";
-import { insertCard, listCards, normalizeText } from "../cards";
-import { BUDGET, allocateQuotas } from "./budget";
-import type { CandidateCard, CardGenerator, FailedCard } from "./types";
+import { allocateQuotas } from "./budget";
+import { fillGaps } from "./gaps";
+import type { CardGenerator } from "./types";
+import { type WriteResult, createWindowWriter } from "./windowWriter";
 import { splitIntoWindows } from "./windows";
 
 export interface GenerationProgress {
@@ -12,17 +13,17 @@ export interface GenerationProgress {
   inserted: number;
 }
 
-export interface GenerationResult {
-  inserted: number;
-  rejected: FailedCard[];
-  skippedDuplicates: number;
-  /** Valid candidates left out because this run reached the cap of new cards. */
-  skippedOverCap: number;
+export interface GenerationResult extends WriteResult {
+  /** Cards added by the final gap-fill pass (not counted in `inserted`). */
+  gapFilled: number;
+  /** Headings of the sections the gap-fill pass gave a card. */
+  gapSections: string[];
 }
 
 /**
  * Generates cards for one imported chapter, section-aware window by window, each window with a quota proportional to
  * its text (D43). Invalid cards get one retry, then are dropped; fronts already in the chapter are skipped (D35).
+ * The last step fills any substantive section that still has no card.
  */
 export async function generateChapter(
   db: Database.Database,
@@ -35,58 +36,23 @@ export async function generateChapter(
   if (!chapter) throw new Error(`Unknown chapter ${chapterNo} of book ${bookId}`);
 
   const windows = splitIntoWindows(chapter);
-  const empty: GenerationResult = { inserted: 0, rejected: [], skippedDuplicates: 0, skippedOverCap: 0 };
-  if (windows.length === 0) return empty;
+  const writer = createWindowWriter(db, generator, { bookId, chapterNo, chapterTitle: chapter.title });
   const pageCount = new Set(chapter.blocks.map((block) => block.page)).size;
-  const existing = listCards(db, { bookId, chapter: chapterNo });
   const quotas = allocateQuotas(windows, pageCount);
-  const seenFronts = new Set(existing.map((card) => normalizeText(card.front)));
-  const room = () => BUDGET.chapterCap - result.inserted;
-  const result: GenerationResult = { ...empty };
-
-  /** Stores candidates until `limit` are kept (the window's quota); returns the ones the validator refused and how many were kept. */
-  const store = async (candidates: CandidateCard[], limit: number): Promise<{ failed: FailedCard[]; added: number }> => {
-    const failed: FailedCard[] = [];
-    let added = 0;
-    for (const card of candidates) {
-      if (added >= limit) break;
-      const front = normalizeText(card.front);
-      if (seenFronts.has(front)) {
-        result.skippedDuplicates++;
-        continue;
-      }
-      if (room() <= 0) {
-        result.skippedOverCap++;
-        continue;
-      }
-      const outcome = await insertCard(db, { ...card, book_id: bookId, chapter: chapterNo });
-      if (outcome.ok) {
-        seenFronts.add(front);
-        result.inserted++;
-        added++;
-      } else {
-        failed.push({ card, reasons: outcome.reasons });
-      }
-    }
-    return { failed, added };
-  };
 
   for (const [index, window] of windows.entries()) {
-    const quota = quotas[index] ?? { min: 0, max: 0 };
-    if (quota.max > 0 && room() > 0) {
-      const request = { chapterTitle: chapter.title, blocks: window.blocks, language: "zh-HK" as const, cardsPerWindow: quota, outline: window.outline };
-      const first = await store(await generator.generate(request), quota.max);
-      const failed = first.failed;
-      if (failed.length > 0) {
-        const retried = (await generator.generate({ ...request, fixes: failed })).slice(0, failed.length);
-        const { failed: stillFailed } = await store(retried, quota.max - first.added);
-        const unanswered = failed.slice(retried.length);
-        result.rejected.push(...stillFailed, ...unanswered);
-      }
-    }
-    options.onProgress?.({ window: index + 1, windows: windows.length, inserted: result.inserted });
+    await writer.run(window, quotas[index] ?? { min: 0, max: 0 });
+    options.onProgress?.({ window: index + 1, windows: windows.length, inserted: writer.result.inserted });
   }
 
+  const gaps = await fillGaps(db, generator, bookId, chapterNo);
   setChapterStatus(db, bookId, chapterNo, "generated");
-  return result;
+  return {
+    ...writer.result,
+    rejected: [...writer.result.rejected, ...gaps.rejected],
+    skippedDuplicates: writer.result.skippedDuplicates + gaps.skippedDuplicates,
+    skippedOverCap: writer.result.skippedOverCap + gaps.skippedOverCap,
+    gapFilled: gaps.inserted,
+    gapSections: gaps.filled,
+  };
 }

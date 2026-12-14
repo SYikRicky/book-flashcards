@@ -18,6 +18,7 @@ export class FakeGenerator implements CardGenerator {
           ? { ...common, type: "cloze", front: `{{c1::${firstWord}}} ${rest.slice(0, 6).join(" ")}…`, back: firstWord }
           : { ...common, type: "qa", front: `第 ${block.page} 頁講咩？${block.text.slice(0, 12)}…`, back: block.text.slice(0, 60) };
       });
-    return [...paragraphCards, ...figureCards];
+    // figure cards come second so a quota cut keeps them
+    return [...paragraphCards.slice(0, 1), ...figureCards, ...paragraphCards.slice(1)];
   }
 }

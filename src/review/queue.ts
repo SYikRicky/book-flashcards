@@ -79,7 +79,7 @@ export function getTodayCounters(db: Database.Database, now: Date): TodayCounter
   };
 }
 
-/** Today's cards: due reviews (oldest first, within the daily cap) with new cards interleaved (D12). */
+/** Today's cards: due reviews (oldest first, within the daily cap) with new cards interleaved (D12). New cards come only from chapters in review (D46); due cards of any chapter still come due. */
 export function getTodayQueue(db: Database.Database, now: Date): QueueItem[] {
   const counters = getTodayCounters(db, now);
   const reviewRoom = Math.max(0, counters.reviewsLimit - counters.reviewsDone);
@@ -94,7 +94,9 @@ export function getTodayQueue(db: Database.Database, now: Date): QueueItem[] {
   const fresh = db
     .prepare(
       `select c.id as cardId from cards c left join review_state s on s.card_id = c.id
-       where s.card_id is null order by c.book_id, c.chapter, c.created_at, c.rowid limit ?`,
+       where s.card_id is null
+         and not exists (select 1 from chapter_review r where r.book_id = c.book_id and r.chapter = c.chapter and r.enabled = 0)
+       order by c.book_id, c.chapter, c.created_at, c.rowid limit ?`,
     )
     .all(newRoom) as { cardId: string }[];
 

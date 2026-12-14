@@ -65,7 +65,7 @@ describe("library flow", () => {
   it("import -> generate -> delete keeps the library counts right", async () => {
     await importExtracted(db, root, "sea-sky");
     expect(getLibrary(db)).toEqual([{ id: "sea-sky", title: "Sea", chapterCount: 1, cardCount: 0 }]);
-    expect(listChapterOverview(db, "sea-sky")).toMatchObject([{ number: 1, status: "not_read", cardCount: 0 }]);
+    expect(listChapterOverview(db, "sea-sky")).toMatchObject([{ number: 1, status: "not_read", cardCount: 0, inReview: true }]);
 
     const job = await startGeneration({ db, jobs, generator: new FakeGenerator() }, "sea-sky", 1);
     expect(job.status).toBe("running");

@@ -21,7 +21,7 @@ describe("migrate", () => {
   it("creates the schema", () => {
     const db = new Database(":memory:");
     migrate(db);
-    expect(tables(db)).toEqual(["books", "cards", "chapter_status", "chapters", "concept_outbox", "review_log", "review_state", "schema_migrations", "settings"]);
+    expect(tables(db)).toEqual(["books", "cards", "chapter_review", "chapter_status", "chapters", "concept_outbox", "review_log", "review_state", "schema_migrations", "settings"]);
   });
 
   it("is a no-op the second time", () => {
