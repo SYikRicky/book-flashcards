@@ -46,8 +46,8 @@ describe("validateCard", () => {
     expect(validateCard(qa, chapter)).toEqual({ ok: true });
   });
   it("accepts a valid cloze card", () => {
-    const card = { ...qa, type: "cloze" as const, front: "The {{c1::moon}} pulls.", back: "" };
-    expect(validateCard({ ...card, back: "extra" }, chapter)).toEqual({ ok: true });
+    const card: NewCard = { ...qa, type: "cloze", front: "The {{c1::moon}} pulls on the sea.", back: "Tides" };
+    expect(validateCard(card, chapter)).toEqual({ ok: true });
   });
   it("accepts a quote spanning a hyphenated line break and curly quotes", () => {
     const card = { ...qa, source_page: 2, quote: 'International shipping charts record the "spring tide".' };
