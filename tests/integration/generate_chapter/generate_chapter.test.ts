@@ -111,11 +111,11 @@ describe("generateChapter", () => {
     }
   });
 
-  it("holds the quotas of a chapter to its length (about 0.7 cards per page, never above 40)", async () => {
+  it("holds the quotas of a chapter to its length (about 0.85 cards per page, never above 40)", async () => {
     const generator = new FakeGenerator(() => []);
     await generateChapter(db, generator, "sea-sky", 1);
     const total = generator.requests.reduce((sum, r) => sum + r.cardsPerWindow.max, 0);
-    expect(total).toBeLessThanOrEqual(Math.min(40, Math.ceil(8 * 0.7)));
+    expect(total).toBeLessThanOrEqual(Math.min(40, Math.ceil(8 * 0.85)));
   });
 
   it("never stores more than 40 cards in a chapter, counting cards that already exist", async () => {

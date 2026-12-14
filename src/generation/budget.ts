@@ -10,8 +10,10 @@ export const BUDGET = {
   charsPerCard: 1200,
   quotaMin: 2,
   quotaMax: 6,
-  /** The chapter's total quota is held to about this many cards per page. */
-  cardsPerPage: 0.7,
+  /** A window with many sections is worth at least this many cards per heading, so short sections still get a card. */
+  cardsPerHeading: 0.8,
+  /** The chapter's total quota is held to about this many cards per page (0.7 left short, heading-dense sections went uncarded on a real chapter). */
+  cardsPerPage: 0.85,
   /** Hard cap on cards in one chapter. */
   chapterCap: 40,
 } as const;
@@ -24,14 +26,14 @@ export interface Quota {
 const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
 /**
- * Card quota per window: proportional to its text (about one card per `charsPerCard`, 2 to 6), then scaled so the
+ * Card quota per window: proportional to its text (about one card per `charsPerCard`, or `cardsPerHeading` per section if that is more; 2 to 6), then scaled so the
  * chapter stays near `cardsPerPage` and under the hard cap. If there are more windows than the cap allows, only the
  * largest windows get a quota of 1 and the rest 0 (skipped).
  */
-export function allocateQuotas(windows: { chars: number }[], pageCount: number): Quota[] {
+export function allocateQuotas(windows: { chars: number; outline: string[] }[], pageCount: number, existingCards = 0): Quota[] {
   const n = windows.length;
   if (n === 0) return [];
-  const target = Math.min(BUDGET.chapterCap, Math.ceil(pageCount * BUDGET.cardsPerPage));
+  const target = Math.min(BUDGET.chapterCap - existingCards, Math.ceil(pageCount * BUDGET.cardsPerPage));
 
   if (target < n) {
     const keep = new Set(
@@ -44,7 +46,9 @@ export function allocateQuotas(windows: { chars: number }[], pageCount: number):
     return windows.map((_, index) => (keep.has(index) ? { min: 1, max: 1 } : { min: 0, max: 0 }));
   }
 
-  const raw = windows.map((window) => clamp(window.chars / BUDGET.charsPerCard, BUDGET.quotaMin, BUDGET.quotaMax));
+  const raw = windows.map((window) =>
+    clamp(Math.max(window.chars / BUDGET.charsPerCard, window.outline.length * BUDGET.cardsPerHeading), BUDGET.quotaMin, BUDGET.quotaMax),
+  );
   const total = raw.reduce((sum, value) => sum + value, 0);
   let max: number[];
   if (total <= target) {

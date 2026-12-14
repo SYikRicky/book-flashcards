@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUDGET, allocateQuotas } from "../../../src/generation/budget";
 
-const windows = (chars: number[], pages: number) => allocateQuotas(chars.map((c) => ({ chars: c })), pages);
+const windows = (chars: number[], pages: number) => allocateQuotas(chars.map((c) => ({ chars: c, outline: [] })), pages);
 
 describe("budget constants", () => {
   it("are the documented values", () => {
@@ -12,7 +12,8 @@ describe("budget constants", () => {
       charsPerCard: 1200,
       quotaMin: 2,
       quotaMax: 6,
-      cardsPerPage: 0.7,
+      cardsPerPage: 0.85,
+      cardsPerHeading: 0.8,
       chapterCap: 40,
     });
   });
@@ -39,12 +40,24 @@ describe("allocateQuotas", () => {
     expect(quotas).toEqual([...quotas].sort((a, b) => a - b));
   });
 
-  it("holds a long chapter to about 0.7 cards per page and never above the hard cap", () => {
-    const many = Array.from({ length: 12 }, () => ({ chars: 12000 }));
+  it("holds a long chapter to about 0.85 cards per page and never above the hard cap", () => {
+    const many = Array.from({ length: 12 }, () => ({ chars: 12000, outline: [] }));
     const total = allocateQuotas(many, 42).reduce((sum, q) => sum + q.max, 0);
-    expect(total).toBeLessThanOrEqual(Math.ceil(42 * 0.7));
-    const huge = Array.from({ length: 80 }, () => ({ chars: 12000 }));
+    expect(total).toBeLessThanOrEqual(Math.ceil(42 * 0.85));
+    const huge = Array.from({ length: 80 }, () => ({ chars: 12000, outline: [] }));
     expect(allocateQuotas(huge, 400).reduce((sum, q) => sum + q.max, 0)).toBeLessThanOrEqual(40);
+  });
+
+  it("gives a window with many sections more than a same-size window with one", () => {
+    const heading = (n: number) => Array.from({ length: n }, (_, i) => `H${i}`);
+    const [flat, dense] = allocateQuotas([{ chars: 3000, outline: heading(1) }, { chars: 3000, outline: heading(5) }], 100);
+    expect(dense?.max).toBeGreaterThan(flat?.max ?? 0);
+  });
+
+  it("leaves room under the cap for cards the chapter already has", () => {
+    const many = Array.from({ length: 12 }, () => ({ chars: 12000, outline: [] }));
+    const total = allocateQuotas(many, 100, 7).reduce((sum, q) => sum + q.max, 0);
+    expect(total).toBeLessThanOrEqual(40 - 7);
   });
 
   it("is deterministic and returns one quota per window", () => {

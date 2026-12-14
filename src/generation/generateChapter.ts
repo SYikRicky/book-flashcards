@@ -38,8 +38,8 @@ export async function generateChapter(
   const empty: GenerationResult = { inserted: 0, rejected: [], skippedDuplicates: 0, skippedOverCap: 0 };
   if (windows.length === 0) return empty;
   const pageCount = new Set(chapter.blocks.map((block) => block.page)).size;
-  const quotas = allocateQuotas(windows, pageCount);
   const existing = listCards(db, { bookId, chapter: chapterNo });
+  const quotas = allocateQuotas(windows, pageCount, existing.length);
   const seenFronts = new Set(existing.map((card) => normalizeText(card.front)));
   const room = () => BUDGET.chapterCap - existing.length - result.inserted;
   const result: GenerationResult = { ...empty };
