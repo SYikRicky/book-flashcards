@@ -19,7 +19,9 @@ Tests: `tests/unit/{scheduling,review}`, `e2e/`.
 - `submitReview` writes `review_state` + `review_log` in one transaction; a card that is not
   due (e.g. a second submit) is rejected. A card gets its state row at its first review;
   deleting a card removes its state but keeps its log.
-- Progress per book: total, seen, mature (stability >= 21 d). Streak: consecutive study days
-  with a review, ending today or yesterday. Settings: `settings` table, bad values use defaults.
-- Space reveals, 1-4 grade. The queue is fixed on page load, so a card graded Again (due in
-  minutes) comes back when `/review` is reloaded.
+- Progress per book: seen, mature (stability >= 21 d). Streak: consecutive study days with a review.
+  Settings: `settings` table, bad values use defaults.
+- Space reveals, 1-4 grade. A card still in a (re)learning step that is due later the same study day
+  goes to the end of the current pass (`gradeInPass`, pure; the server accepts the early re-grade).
+- Offline: `/review` loads `/api/review/today` (cached by `public/sw.js`), grades go to IndexedDB and are sent
+  with a `clientReviewId` (stored once per card), see `docs/run.md`.

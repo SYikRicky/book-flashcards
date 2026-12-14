@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
 import { beforeEach, describe, expect, it } from "vitest";
-import { getTodayQueue, getTodayCounters, submitReview } from "../../../src/review";
+import { getTodayQueue, getTodayCounters, ReviewRefusedError, submitReview } from "../../../src/review";
 import { Rating } from "../../../src/scheduling";
 import { openTestDb, seedCards } from "../../helpers/seed";
 
@@ -125,11 +125,41 @@ describe("submitReview", () => {
     expect(db.prepare("select rating, state_before from review_log where card_id = ?").get(card)).toEqual({ rating: 3, state_before: 0 });
   });
 
-  it("rejects a second submit of the same card in the same pass, writing nothing", () => {
+  it("is a no-op when the same clientReviewId is submitted again", () => {
     const [card] = seedCards(db, { perChapter: 1 }) as [string];
-    submitReview(db, card, Rating.Good, NOW);
-    expect(() => submitReview(db, card, Rating.Easy, NOW)).toThrow(/not due/i);
+    const first = submitReview(db, card, Rating.Good, NOW, "client-1");
+    const replay = submitReview(db, card, Rating.Easy, NOW, "client-1");
+    expect(replay).toEqual(first);
     expect(db.prepare("select count(*) from review_log").pluck().get()).toBe(1);
+    expect(db.prepare("select reps from review_state where card_id = ?").pluck().get(card)).toBe(1);
+  });
+
+  it("treats the same clientReviewId on another card as a different review", () => {
+    const [a, b] = seedCards(db, { perChapter: 2 }) as [string, string];
+    submitReview(db, a, Rating.Good, NOW, "client-1");
+    submitReview(db, b, Rating.Good, NOW, "client-1");
+    expect(db.prepare("select count(*) from review_log").pluck().get()).toBe(2);
+  });
+
+  it("lets a learning card be graded again before its step is due (it comes back this pass)", () => {
+    const [card] = seedCards(db, { perChapter: 1 }) as [string];
+    submitReview(db, card, Rating.Again, NOW, "c1");
+    expect(() => submitReview(db, card, Rating.Good, new Date(NOW.getTime() + 30_000), "c2")).not.toThrow();
+    expect(db.prepare("select count(*) from review_log").pluck().get()).toBe(2);
+  });
+
+  it("rejects grading a review-state card before it is due, writing nothing", () => {
+    const [card] = seedCards(db, { perChapter: 1 }) as [string];
+    submitReview(db, card, Rating.Easy, NOW);
+    expect(() => submitReview(db, card, Rating.Good, NOW)).toThrow(/not due/i);
+    expect(db.prepare("select count(*) from review_log").pluck().get()).toBe(1);
+  });
+
+  it("refuses with ReviewRefusedError (not a transient error) for an unknown or not-due card", () => {
+    const [card] = seedCards(db, { perChapter: 1 }) as [string];
+    expect(() => submitReview(db, "nope", Rating.Good, NOW)).toThrow(ReviewRefusedError);
+    submitReview(db, card, Rating.Easy, NOW);
+    expect(() => submitReview(db, card, Rating.Good, NOW)).toThrow(ReviewRefusedError);
   });
 
   it("rejects an unknown card", () => {

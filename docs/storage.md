@@ -16,3 +16,7 @@ is JSON text). Chapter text stays on disk, not in the DB.
 Re-importing updates titles, paths and page ranges; it never deletes cards or resets status.
 `insertCard` loads the chapter JSON and runs `validateCard`; an invalid card is refused with
 its reasons and nothing is written.
+
+`review_log.client_review_id` (migration 003) makes an offline replay idempotent: a repeated
+`(card_id, client_review_id)` is a no-op. `pnpm backup` copies the database to `data/backups/`.
+Exports: `src/export/` (`exportCsv`, `exportApkg`); the `.apkg` is built in memory with `fflate`.

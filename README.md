@@ -44,8 +44,9 @@ PDF ──Docling──► chapter JSON (text blocks, figures, captions, page an
 ## Status
 
 The v1 loop works end to end: extract a PDF, import it, generate cited cards per chapter, scan
-and delete bad ones, then review each day with FSRS (daily limits, progress, streak). Still to
-come: PWA/offline, tailnet run, export, Hindsight mirror. Decisions are fixed in
+and delete bad ones, then review each day with FSRS (daily limits, progress, streak), also
+offline as an installable app. Decks export to CSV and Anki (`.apkg`). Run it always-on: [docs/run.md](docs/run.md).
+Still to come: Hindsight mirror. Decisions are fixed in
 [DECISIONS.md](DECISIONS.md); the working agreement is in [AGENTIC.md](AGENTIC.md).
 
 ## Layout

@@ -42,7 +42,7 @@ test("generate to 12 cards, review the 10-new-card limit by keyboard, see progre
       expect(box?.height).toBeGreaterThanOrEqual(80);
       await page.screenshot({ path: `${SHOTS}/006-review-figure-390.png`, fullPage: true });
     }
-    await page.keyboard.press("3");
+    await page.keyboard.press("4"); // Easy: graduates the card, so it does not come back in this pass
     await expect(page.getByTestId("counters")).toHaveText(`New ${i}/10 · Reviews 0/60`);
   }
   expect(shotFigure).toBe(true);
@@ -51,6 +51,9 @@ test("generate to 12 cards, review the 10-new-card limit by keyboard, see progre
   await expect(page.getByTestId("limit-reached")).toContainText("New-card limit reached (10/10)");
   await expect(page.getByTestId("limit-reached")).toContainText("2 more new cards");
   await page.screenshot({ path: `${SHOTS}/006-review-done-390.png` });
+
+  // grades are stored on the device first and sent right after; wait until the server has all ten
+  await expect.poll(async () => (await (await page.request.get("/api/review/today")).json()).counters.newDone).toBe(10);
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Review (0 due)" })).toBeVisible();
@@ -64,6 +67,7 @@ test("generate to 12 cards, review the 10-new-card limit by keyboard, see progre
 
 test("tap targets and overflow on the review screen", async ({ page }) => {
   await page.goto("/review");
+  await expect(page.getByTestId("counters")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   for (const control of await page.locator("button, a").all()) {
