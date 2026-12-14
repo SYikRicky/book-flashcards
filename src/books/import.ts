@@ -11,11 +11,14 @@ interface Manifest {
 }
 
 
-/** Upserts a book (id = directory name) and its chapters from an extractor output directory; never touches cards. */
+/**
+ * Upserts a book (id = directory name) and its chapters from an extractor output directory; never touches cards.
+ * Chapters that are no longer in the manifest are removed, unless they have cards (those stay, so no card is orphaned).
+ */
 export async function importBook(
   db: Database.Database,
   extractedDir: string,
-): Promise<{ bookId: string; chapterCount: number }> {
+): Promise<{ bookId: string; chapterCount: number; pruned: number }> {
   const dir = resolve(extractedDir);
   const bookId = basename(dir);
   const manifest = JSON.parse(await readFile(join(dir, "manifest.json"), "utf8")) as Manifest;
@@ -26,7 +29,7 @@ export async function importBook(
     }),
   );
 
-  db.transaction(() => {
+  const pruned = db.transaction(() => {
     db.prepare(
       `insert into books (id, title, page_count, extraction_version, source_dir) values (?, ?, ?, ?, ?)
        on conflict (id) do update set title = excluded.title, page_count = excluded.page_count,
@@ -45,7 +48,17 @@ export async function importBook(
       upsertChapter.run(bookId, chapter.number, chapter.title, path, first, last);
       ensureStatus.run(bookId, chapter.number);
     }
+
+    const current = new Set(loaded.map(({ chapter }) => chapter.number));
+    const stale = (db.prepare("select number from chapters where book_id = ? and number not in (select chapter from cards where book_id = ?)").all(bookId, bookId) as { number: number }[])
+      .map((row) => row.number)
+      .filter((number) => !current.has(number));
+    for (const number of stale) {
+      db.prepare("delete from chapter_status where book_id = ? and number = ?").run(bookId, number);
+      db.prepare("delete from chapters where book_id = ? and number = ?").run(bookId, number);
+    }
+    return stale.length;
   })();
 
-  return { bookId, chapterCount: loaded.length };
+  return { bookId, chapterCount: loaded.length, pruned };
 }

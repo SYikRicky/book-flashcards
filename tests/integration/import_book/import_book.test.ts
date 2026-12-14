@@ -78,6 +78,29 @@ describe("importBook", () => {
     expect(listCards(db, { bookId: "sea-sky" })).toHaveLength(1);
   });
 
+  it("re-import drops chapters that left the manifest unless they have cards", async () => {
+    writeExtracted(dir, true);
+    await importBook(db, dir);
+    await insertCard(db, card()); // chapter 1 has a card
+    writeFileSync(join(dir, "chapter-2.json"), JSON.stringify({ number: 2, title: "Winds", blocks: [block("Warm air rises.", 3)] }));
+    // the new extraction has only chapters 1 and 2: 3 is stale (no cards) and goes
+    writeExtracted(dir);
+    expect(await importBook(db, dir)).toMatchObject({ chapterCount: 2, pruned: 1 });
+    expect(listChapters(db, "sea-sky").map((c) => c.number)).toEqual([1, 2]);
+    expect(db.prepare("select count(*) from chapter_status where number = 3").pluck().get()).toBe(0);
+  });
+
+  it("keeps a stale chapter that has cards", async () => {
+    writeExtracted(dir, true);
+    await importBook(db, dir);
+    await insertCard(db, card({ chapter: 1 }));
+    // chapter 1 disappears from the new manifest but its card must survive
+    writeFileSync(join(dir, "manifest.json"), JSON.stringify({ title: "Sea & Sky", page_count: 4, extraction_version: "x", chapters: [{ number: 2, title: "Winds", file: "chapter-2.json" }] }));
+    expect(await importBook(db, dir)).toMatchObject({ chapterCount: 1, pruned: 1 });
+    expect(listChapters(db, "sea-sky").map((c) => c.number)).toEqual([1, 2]);
+    expect(listCards(db, { bookId: "sea-sky" })).toHaveLength(1);
+  });
+
   it("imports a chapter with no blocks with a zero page range", async () => {
     writeFileSync(join(dir, "chapter-2.json"), JSON.stringify({ number: 2, title: "Winds", blocks: [] }));
     await importBook(db, dir);
