@@ -32,9 +32,15 @@ export default function LibraryPage() {
               Streak: {streak} {streak === 1 ? "day" : "days"}
             </p>
           </div>
-          <Link href="/review" className={primaryButton}>
-            {due > 0 ? "Start review" : "Nothing due"}
-          </Link>
+          {due > 0 ? (
+            <Link href="/review" className={primaryButton}>
+              Start review
+            </Link>
+          ) : (
+            <p className="inline-flex min-h-11 items-center justify-center rounded-lg bg-zinc-100 px-4 text-sm text-zinc-500 dark:bg-zinc-800">
+              All caught up
+            </p>
+          )}
         </section>
       )}
 

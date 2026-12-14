@@ -43,8 +43,10 @@ PDF ──Docling──► chapter JSON (text blocks, figures, captions, page an
 
 ## Status
 
-Pre-build. Decisions are fixed in [DECISIONS.md](DECISIONS.md); the working agreement for
-the coding agent is in [AGENTIC.md](AGENTIC.md).
+The v1 loop works end to end: extract a PDF, import it, generate cited cards per chapter, scan
+and delete bad ones, then review each day with FSRS (daily limits, progress, streak). Still to
+come: PWA/offline, tailnet run, export, Hindsight mirror. Decisions are fixed in
+[DECISIONS.md](DECISIONS.md); the working agreement is in [AGENTIC.md](AGENTIC.md).
 
 ## Layout
 
@@ -66,7 +68,8 @@ pnpm dev          # http://127.0.0.1:3000 ; HOST=0.0.0.0 pnpm dev to reach it ov
 ```
 
 Open the page, **Import** the book, press **I finished this → Generate** on a chapter (uses your
-logged-in `claude` CLI, no API key), then scan the cards and delete bad ones.
+logged-in `claude` CLI, no API key), scan the cards and delete bad ones, then press **Start review**
+on the home page each day (Space reveals, 1-4 grade). See [docs/review.md](docs/review.md).
 
 Checks: `pnpm typecheck && pnpm lint && pnpm test`; browser flow: `pnpm exec playwright install chromium && pnpm e2e`.
 Env: `FLASHCARDS_DB` (default `data/flashcards.sqlite`), `EXTRACTED_DIR` (default `data/extracted`),

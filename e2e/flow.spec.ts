@@ -25,28 +25,36 @@ test.describe("mobile (390 px)", () => {
 
     await tides.getByRole("button", { name: "I finished this → Generate" }).click();
     await expect(tides.getByTestId("status")).toHaveText("generated", { timeout: 20_000 });
-    await expect(tides).toContainText("3 cards");
+    await expect(tides).toContainText("4 cards");
     await expect(tides.getByRole("button", { name: "Generate more" })).toBeVisible();
     await expect(tides).toContainText("near-duplicates");
 
     await tides.getByRole("link", { name: /Scan cards/ }).click();
-    await expect(page.getByTestId("card-count")).toHaveText("3 cards · ~1 min to scan");
-    await expect(page.getByTestId("card")).toHaveCount(3);
+    await expect(page.getByTestId("card-count")).toHaveText("4 cards · ~2 min to scan");
+    await expect(page.getByTestId("card")).toHaveCount(4);
+
+    const thumb = page.getByTestId("card").locator("img").first();
+    await expect(thumb).toBeVisible();
+    await expect(thumb).toHaveAttribute("alt", "Figure 1: Tide height over one month");
+    await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0))).toBeGreaterThan(0);
+    const box = await thumb.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(80);
+    expect(box?.height).toBeGreaterThanOrEqual(80);
     await page.screenshot({ path: `${SHOTS}/005-scan-390.png`, fullPage: true });
 
     await page.getByRole("button", { name: /^Delete card/ }).first().click();
-    await expect(page.getByTestId("card-count")).toHaveText("2 cards · ~1 min to scan");
-    await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByTestId("card-count")).toHaveText("3 cards · ~1 min to scan");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByTestId("card-count")).toHaveText("4 cards · ~2 min to scan");
 
     await page.getByRole("button", { name: /^Delete card/ }).first().click();
-    await expect(page.getByTestId("card-count")).toHaveText("2 cards · ~1 min to scan");
+    await expect(page.getByTestId("card-count")).toHaveText("3 cards · ~1 min to scan");
     await page.waitForTimeout(5600);
     await page.reload();
-    await expect(page.getByTestId("card")).toHaveCount(2);
+    await expect(page.getByTestId("card")).toHaveCount(3);
 
     await page.goto("/");
-    await expect(page.getByText("2 chapters · 2 cards")).toBeVisible();
+    await expect(page.getByText("2 chapters · 3 cards")).toBeVisible();
   });
 
   test("tap targets are at least 44 px and nothing overflows horizontally", async ({ page }) => {
@@ -80,7 +88,7 @@ test.describe("desktop", () => {
 
   test("scan screen at desktop width", async ({ page }) => {
     await page.goto("/books/sea-and-sky/chapters/1");
-    await expect(page.getByTestId("card")).toHaveCount(2);
+    await expect(page.getByTestId("card")).toHaveCount(3);
     await page.screenshot({ path: `${SHOTS}/005-scan-desktop.png` });
   });
 });

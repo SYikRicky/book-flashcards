@@ -21,7 +21,7 @@ const GRADES = [
 ] as const;
 
 export function ReviewSession({
-  items,
+  items: queue,
   counters: initial,
   newWaiting,
   grade,
@@ -31,6 +31,8 @@ export function ReviewSession({
   newWaiting: number;
   grade: (cardId: string, rating: 1 | 2 | 3 | 4) => Promise<void>;
 }) {
+  // The queue is frozen at mount: grading revalidates the route, and a fresh queue would shift the index.
+  const [items] = useState(queue);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -131,8 +133,9 @@ export function ReviewSession({
 
       {error && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
 
+      <div className="sticky bottom-0 -mx-4 mt-4 bg-zinc-50/95 px-4 py-3 backdrop-blur dark:bg-zinc-950/95">
       {revealed ? (
-        <div className="mt-4 grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           {GRADES.map(({ rating, label }) => (
             <button
               key={rating}
@@ -148,10 +151,11 @@ export function ReviewSession({
           ))}
         </div>
       ) : (
-        <button type="button" onClick={() => setRevealed(true)} className={`${primaryButton} mt-4 w-full`}>
+        <button type="button" onClick={() => setRevealed(true)} className={`${primaryButton} w-full`}>
           Show answer
         </button>
       )}
+      </div>
       <p className="mt-3 hidden text-xs text-zinc-500 sm:block">Space reveals · 1 Again · 2 Hard · 3 Good · 4 Easy</p>
     </div>
   );
