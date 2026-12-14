@@ -10,7 +10,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
-      .then((cache) => Promise.allSettled(["/", "/review", "/manifest.webmanifest"].map((url) => cache.add(url))))
+      .then((cache) => Promise.allSettled(["/", "/review", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"].map((url) => cache.add(url))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -28,7 +28,9 @@ async function networkFirst(request, cacheName, fallbackUrl) {
   const cache = await caches.open(cacheName);
   try {
     const response = await fetch(request);
-    if (response.ok) await cache.put(request, response.clone());
+    // only pages and JSON are kept; a download (csv, apkg) must not end up in the cache
+    const type = response.headers.get("content-type") ?? "";
+    if (response.ok && (type.includes("text/html") || type.includes("application/json"))) await cache.put(request, response.clone());
     return response;
   } catch (error) {
     const cached = (await cache.match(request, { ignoreSearch: true })) ?? (fallbackUrl ? await cache.match(fallbackUrl) : undefined);

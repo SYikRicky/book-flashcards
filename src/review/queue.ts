@@ -27,6 +27,9 @@ interface StateRow {
   last_review: string | null;
 }
 
+/** The review was refused for good (unknown card, or not due); retrying cannot help. Other errors are transient. */
+export class ReviewRefusedError extends Error {}
+
 const NEW_STATE = 0;
 
 const rowToState = (row: StateRow): CardState => ({
@@ -109,7 +112,7 @@ export function getTodayQueue(db: Database.Database, now: Date): QueueItem[] {
  */
 export function submitReview(db: Database.Database, cardId: string, rating: Rating, now: Date, clientReviewId?: string): CardState {
   return db.transaction(() => {
-    if (!db.prepare("select 1 from cards where id = ?").get(cardId)) throw new Error(`Unknown card ${cardId}`);
+    if (!db.prepare("select 1 from cards where id = ?").get(cardId)) throw new ReviewRefusedError(`Unknown card ${cardId}`);
     if (
       clientReviewId &&
       db.prepare("select 1 from review_log where card_id = ? and client_review_id = ?").get(cardId, clientReviewId)
@@ -117,7 +120,7 @@ export function submitReview(db: Database.Database, cardId: string, rating: Rati
       return getCardState(db, cardId, now);
     }
     const before = getCardState(db, cardId, now);
-    if (!isGradable(db, before, now)) throw new Error(`Card ${cardId} is not due yet`);
+    if (!isGradable(db, before, now)) throw new ReviewRefusedError(`Card ${cardId} is not due yet`);
 
     const after = gradeCard(before, rating, now);
     db.prepare(

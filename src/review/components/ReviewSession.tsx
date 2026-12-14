@@ -22,6 +22,7 @@ function startPass({ items, counters, clock }: ReviewPayload, pending: PendingRe
   let pass = createPass(
     items.map((item) => ({ id: item.id, kind: item.kind, state: stateFromJson(item.state) })),
     counters,
+    { clock, now: new Date() },
   );
   for (const review of pending) {
     if (currentCardId(pass) === review.cardId) pass = gradeInPass(pass, review.rating, new Date(review.reviewedAt), clock);

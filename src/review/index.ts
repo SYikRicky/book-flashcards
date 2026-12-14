@@ -1,5 +1,5 @@
 export { type BookProgress, getBookProgress, getStreakDays } from "./progress";
-export { getCardState, getTodayCounters, getTodayQueue, type QueueItem, submitReview, type TodayCounters } from "./queue";
+export { getCardState, getTodayCounters, getTodayQueue, type QueueItem, ReviewRefusedError, submitReview, type TodayCounters } from "./queue";
 export { interleave, streakFrom, studyDay } from "./time";
 export type { ReviewCardView, ReviewPayload, SubmitResult, SubmitReview } from "./types";
 export { createPass, currentCardId, gradeInPass, type PassCard, type PassClock, type PassState, shouldRequeue } from "./pass";

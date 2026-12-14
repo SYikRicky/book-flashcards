@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
 import { beforeEach, describe, expect, it } from "vitest";
-import { getTodayQueue, getTodayCounters, submitReview } from "../../../src/review";
+import { getTodayQueue, getTodayCounters, ReviewRefusedError, submitReview } from "../../../src/review";
 import { Rating } from "../../../src/scheduling";
 import { openTestDb, seedCards } from "../../helpers/seed";
 
@@ -153,6 +153,13 @@ describe("submitReview", () => {
     submitReview(db, card, Rating.Easy, NOW);
     expect(() => submitReview(db, card, Rating.Good, NOW)).toThrow(/not due/i);
     expect(db.prepare("select count(*) from review_log").pluck().get()).toBe(1);
+  });
+
+  it("refuses with ReviewRefusedError (not a transient error) for an unknown or not-due card", () => {
+    const [card] = seedCards(db, { perChapter: 1 }) as [string];
+    expect(() => submitReview(db, "nope", Rating.Good, NOW)).toThrow(ReviewRefusedError);
+    submitReview(db, card, Rating.Easy, NOW);
+    expect(() => submitReview(db, card, Rating.Good, NOW)).toThrow(ReviewRefusedError);
   });
 
   it("rejects an unknown card", () => {

@@ -24,14 +24,23 @@ export interface PassState {
   counted: string[];
 }
 
-export function createPass(cards: PassCard[], counters: TodayCounters): PassState {
+/**
+ * Starts a pass. The server's `counters` already include cards reviewed earlier today; pass `counting` so those
+ * cards (last reviewed this study day) are not counted a second time when graded again.
+ */
+export function createPass(cards: PassCard[], counters: TodayCounters, counting?: { clock: PassClock; now: Date }): PassState {
+  const alreadyCounted = (card: PassCard): boolean =>
+    counting !== undefined &&
+    card.state.lastReview !== null &&
+    studyDay(card.state.lastReview, counting.clock.timezone, counting.clock.rolloverHour) ===
+      studyDay(counting.now, counting.clock.timezone, counting.clock.rolloverHour);
   return {
     queue: cards.map((card) => card.id),
     position: 0,
     states: Object.fromEntries(cards.map((card) => [card.id, card.state])),
     kinds: Object.fromEntries(cards.map((card) => [card.id, card.kind])),
     counters,
-    counted: [],
+    counted: cards.filter(alreadyCounted).map((card) => card.id),
   };
 }
 

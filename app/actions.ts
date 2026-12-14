@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { deleteCard } from "../src/cards";
-import { submitReview, type SubmitResult } from "../src/review";
+import { ReviewRefusedError, submitReview, type SubmitResult } from "../src/review";
 import { Rating } from "../src/scheduling";
 import { getRuntime, importExtracted, startGeneration } from "../src/library";
 
@@ -36,7 +36,8 @@ export async function submitReviewAction(cardId: string, rating: number, clientR
   try {
     submitReview(getRuntime().db, cardId, rating as Rating, now, clientReviewId);
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Review refused" };
+    if (error instanceof ReviewRefusedError) return { ok: false, error: error.message };
+    throw error; // anything else (e.g. a busy database) is transient: the client keeps the grade and retries
   }
   revalidatePath("/");
   return { ok: true };

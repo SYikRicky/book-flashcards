@@ -30,7 +30,9 @@ function buildModel(id: number, name: string, kind: "basic" | "cloze", deckId: n
   };
 }
 
-const clozeCount = (text: string): number => new Set([...text.matchAll(/\{\{c(\d+)::/g)].map((m) => m[1])).size;
+/** Anki cloze card numbers (c1, c2, ...) used in the text, as 0-based template ordinals. */
+const clozeOrdinals = (text: string): number[] =>
+  [...new Set([...text.matchAll(/\{\{c(\d+)::/g)].map((m) => Number(m[1]) - 1))].sort((a, b) => a - b);
 
 /** Anki's legacy (schema 11) collection with Basic and Cloze note types, built in memory. */
 function buildCollection(book: ExportBook, mediaNameFor: (card: ExportCard) => string | undefined): Buffer {
@@ -84,8 +86,8 @@ function buildCollection(book: ExportBook, mediaNameFor: (card: ExportCard) => s
         noteId, sha1(`card:${card.id}`).slice(0, 10), card.type === "cloze" ? MODEL.cloze : MODEL.basic, now, tags,
         [first, extra, source].join(SEP), first, Number.parseInt(sha1(first.replaceAll(/<[^>]*>/g, "")).slice(0, 8), 16),
       );
-      const templates = card.type === "cloze" ? Math.max(1, clozeCount(card.front)) : 1;
-      for (let ord = 0; ord < templates; ord++) insertCard.run(noteId * 10 + ord, noteId, deckId, ord, now, index + 1);
+      const ordinals = card.type === "cloze" ? clozeOrdinals(card.front) : [0];
+      for (const ord of ordinals.length ? ordinals : [0]) insertCard.run(noteId * 10 + ord, noteId, deckId, ord, now, index + 1);
     });
   })();
   const bytes = db.serialize();
@@ -113,7 +115,7 @@ export function exportApkg(db: Database.Database, bookId: string): Uint8Array {
       return undefined;
     }
     const slot = String(nameByPath.size);
-    const name = `${book.id}-${basename(card.figurePath, extname(card.figurePath)).replaceAll(/[^\w.-]+/g, "_")}${extname(card.figurePath)}`;
+    const name = `${book.id}-${slot}-${basename(card.figurePath, extname(card.figurePath)).replaceAll(/[^\w.-]+/g, "_")}${extname(card.figurePath)}`;
     nameByPath.set(card.figurePath, name);
     media[slot] = name;
     files[slot] = bytes;

@@ -54,6 +54,24 @@ describe("exportApkg", () => {
     expect(models[note.mid].name).toMatch(/cloze/i);
   });
 
+  it("numbers cloze cards by their cloze number, not by position", async () => {
+    seedBook(db, "b", [{ id: "1", type: "cloze", front: "{{c1::a}} and {{c3::b}}", back: "x", quote: "q" }], dir);
+    const { collection } = await open("b");
+    expect(collection.prepare("select ord from cards order by ord").pluck().all()).toEqual([0, 2]);
+  });
+
+  it("gives figures with the same file name in different folders separate media files", async () => {
+    mkdirSync(join(dir, "other"));
+    writeFileSync(join(dir, "other", "figure-1.png"), Buffer.from([9, 9]));
+    seedBook(db, "b", [
+      { id: "1", front: "f", back: "b", figure: "figures/figure-1.png" },
+      { id: "2", front: "g", back: "b", figure: "other/figure-1.png" },
+    ], dir);
+    const { files } = await open("b");
+    const media = JSON.parse(new TextDecoder().decode(files.media)) as Record<string, string>;
+    expect(new Set(Object.values(media)).size).toBe(2);
+  });
+
   it("declares Basic and Cloze note types and a deck named after the book", async () => {
     seedBook(db, "b", [{ id: "1", front: "f", back: "b" }], dir);
     const { collection } = await open("b");

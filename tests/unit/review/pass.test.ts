@@ -73,6 +73,19 @@ describe("review pass", () => {
   });
 });
 
+describe("counters already on the server", () => {
+  it("does not count again a card the server already counted today", () => {
+    const reviewedToday = { ...newCardState(NOW), state: "learning" as const, lastReview: at(-30), due: at(-1) };
+    const pass = createPass([{ id: "a", kind: "review", state: reviewedToday }], { ...COUNTERS, reviewsDone: 1 }, { clock: HK, now: NOW });
+    expect(gradeInPass(pass, Rating.Good, NOW, HK).counters.reviewsDone).toBe(1);
+  });
+  it("counts a card last reviewed on an earlier study day", () => {
+    const old = { ...newCardState(NOW), state: "review" as const, lastReview: at(-3 * 1440), due: at(-1) };
+    const pass = createPass([{ id: "a", kind: "review", state: old }], COUNTERS, { clock: HK, now: NOW });
+    expect(gradeInPass(pass, Rating.Good, NOW, HK).counters.reviewsDone).toBe(1);
+  });
+});
+
 describe("shouldRequeue", () => {
   const learning = (due: Date) => ({ ...newCardState(NOW), state: "learning" as const, due });
   it("is true for a learning step due later the same study day", () => {
