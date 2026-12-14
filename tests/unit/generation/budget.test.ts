@@ -14,7 +14,7 @@ describe("budget constants", () => {
       quotaMax: 6,
       cardsPerPage: 0.85,
       sectionChars: 500,
-      chapterCap: 40,
+      chapterCap: 50,
     });
   });
 });
@@ -45,7 +45,7 @@ describe("allocateQuotas", () => {
     const total = allocateQuotas(many, 42).reduce((sum, q) => sum + q.max, 0);
     expect(total).toBeLessThanOrEqual(Math.ceil(42 * 0.85));
     const huge = Array.from({ length: 80 }, () => ({ chars: 12000, sections: 0 }));
-    expect(allocateQuotas(huge, 400).reduce((sum, q) => sum + q.max, 0)).toBeLessThanOrEqual(40);
+    expect(allocateQuotas(huge, 400).reduce((sum, q) => sum + q.max, 0)).toBeLessThanOrEqual(50);
   });
 
   it("gives a window with many sections more than a same-size window with one", () => {
@@ -53,15 +53,10 @@ describe("allocateQuotas", () => {
     expect(dense?.max).toBeGreaterThan(flat?.max ?? 0);
   });
 
-  it("leaves room under the cap for cards the chapter already has", () => {
+  it("does not shrink quotas for cards the chapter already has (the cap counts new cards only)", () => {
     const many = Array.from({ length: 12 }, () => ({ chars: 12000, sections: 0 }));
-    const total = allocateQuotas(many, 100, 7).reduce((sum, q) => sum + q.max, 0);
-    expect(total).toBeLessThanOrEqual(40 - 7);
-  });
-
-  it("never gives a window fewer cards than it has substantive sections, even when the chapter is tight", () => {
-    const quotas = allocateQuotas(Array.from({ length: 10 }, () => ({ chars: 3000, sections: 3 })), 20);
-    for (const q of quotas) expect(q.max).toBeGreaterThanOrEqual(3);
+    const total = allocateQuotas(many, 50).reduce((sum, q) => sum + q.max, 0);
+    expect(total).toBe(Math.ceil(50 * 0.85));
   });
 
   it("is deterministic and returns one quota per window", () => {

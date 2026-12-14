@@ -14,8 +14,8 @@ export const BUDGET = {
   sectionChars: 500,
   /** The chapter's total quota is held to about this many cards per page. */
   cardsPerPage: 0.85,
-  /** Hard cap on cards in one chapter. */
-  chapterCap: 40,
+  /** Hard cap on new cards per generation run of a chapter (cards already kept do not count). */
+  chapterCap: 50,
 } as const;
 
 export interface Quota {
@@ -30,10 +30,10 @@ const clamp = (value: number, low: number, high: number): number => Math.min(hig
  * chapter stays near `cardsPerPage` and under the hard cap. If there are more windows than the cap allows, only the
  * largest windows get a quota of 1 and the rest 0 (skipped).
  */
-export function allocateQuotas(windows: { chars: number; sections: number }[], pageCount: number, existingCards = 0): Quota[] {
+export function allocateQuotas(windows: { chars: number; sections: number }[], pageCount: number): Quota[] {
   const n = windows.length;
   if (n === 0) return [];
-  const target = Math.min(BUDGET.chapterCap - existingCards, Math.ceil(pageCount * BUDGET.cardsPerPage));
+  const target = Math.min(BUDGET.chapterCap, Math.ceil(pageCount * BUDGET.cardsPerPage));
 
   if (target < n) {
     const keep = new Set(
