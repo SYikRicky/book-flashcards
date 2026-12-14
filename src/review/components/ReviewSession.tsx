@@ -4,14 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { FigureThumb } from "../../cards/components/FigureThumb";
 import { splitCloze } from "../../cards/cloze";
 import { primaryButton, secondaryButton } from "../../core/components/styles";
-import type { ReviewCardView } from "../../library/review";
-
-interface Counters {
-  newDone: number;
-  newLimit: number;
-  reviewsDone: number;
-  reviewsLimit: number;
-}
+import type { ReviewCardView, TodayCounters } from "..";
 
 const GRADES = [
   { rating: 1, label: "Again" },
@@ -27,7 +20,7 @@ export function ReviewSession({
   grade,
 }: {
   items: ReviewCardView[];
-  counters: Counters;
+  counters: TodayCounters;
   newWaiting: number;
   grade: (cardId: string, rating: 1 | 2 | 3 | 4) => Promise<void>;
 }) {

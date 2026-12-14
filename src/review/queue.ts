@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import { type CardState, gradeCard, newCardState, Rating, type CardPhase } from "../scheduling";
+import { type CardState, gradeCard, newCardState, PHASES, type Rating } from "../scheduling";
 import { getSettings } from "./settings";
 import { interleave, studyDay } from "./time";
 
@@ -27,10 +27,9 @@ interface StateRow {
   last_review: string | null;
 }
 
-const PHASES: CardPhase[] = ["new", "learning", "review", "relearning"];
 const NEW_STATE = 0;
 
-export const rowToState = (row: StateRow): CardState => ({
+const rowToState = (row: StateRow): CardState => ({
   due: new Date(row.due),
   stability: row.stability,
   difficulty: row.difficulty,

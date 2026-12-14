@@ -18,7 +18,8 @@ export interface CardState {
   lastReview: Date | null;
 }
 
-const PHASES: CardPhase[] = ["new", "learning", "review", "relearning"];
+/** Phases in the order stored as integers in `review_state.state`. */
+export const PHASES: readonly CardPhase[] = ["new", "learning", "review", "relearning"];
 const STATE_CODES: Record<CardPhase, State> = {
   new: State.New,
   learning: State.Learning,

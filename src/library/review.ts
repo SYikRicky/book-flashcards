@@ -1,21 +1,8 @@
 import type Database from "better-sqlite3";
 import { getChapter } from "../books";
 import { type Card, figureCaption, figureUrl } from "../cards";
-import { getCardState, getTodayCounters, getTodayQueue, type TodayCounters } from "../review";
+import { getCardState, getTodayCounters, getTodayQueue, type ReviewCardView, type TodayCounters } from "../review";
 import { formatInterval, previewIntervals, Rating } from "../scheduling";
-
-export interface ReviewCardView {
-  id: string;
-  kind: "review" | "new";
-  type: "qa" | "cloze";
-  front: string;
-  back: string;
-  quote: string;
-  sourcePage: number;
-  figure?: { url: string; caption?: string | undefined };
-  /** Label of the next interval under each grade, e.g. `{ 1: "1m", 3: "10m" }`. */
-  intervals: Record<Rating, string>;
-}
 
 export interface ReviewPayload {
   items: ReviewCardView[];
