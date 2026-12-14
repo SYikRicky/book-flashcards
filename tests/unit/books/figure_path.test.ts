@@ -11,6 +11,9 @@ describe("resolveWithin", () => {
   it.each(["../other/secret.png", "figures/../../x", "/etc/passwd", "..", "figures/../.."])("rejects %s", (rel) => {
     expect(resolveWithin(root, rel)).toBeNull();
   });
+  it("accepts a file whose name merely starts with two dots", () => {
+    expect(resolveWithin(root, "..foo.png")).toBe(join(root, "..foo.png"));
+  });
   it("rejects a sibling directory that shares the root's prefix", () => {
     expect(resolveWithin(root, "../book-evil/x.png")).toBeNull();
   });

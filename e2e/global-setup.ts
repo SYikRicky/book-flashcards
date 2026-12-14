@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const E2E_TMP = join(__dirname, ".tmp");
@@ -22,6 +22,10 @@ export default function globalSetup() {
     },
     { number: 2, title: "Winds", blocks: [block("Warm air rises, and cooler air flows in beneath it to replace it.", 4)] },
   ];
+  const PNG_1X1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64");
+  mkdirSync(join(dir, "figures"));
+  writeFileSync(join(dir, "figures", "tide chart.png"), PNG_1X1);
+  symlinkSync("/etc/hosts", join(dir, "figures", "leak.png"));
   for (const chapter of chapters) writeFileSync(join(dir, `chapter-${chapter.number}.json`), JSON.stringify(chapter));
   writeFileSync(
     join(dir, "manifest.json"),

@@ -6,7 +6,9 @@ import { getRuntime, importExtracted, startGeneration } from "../src/library";
 
 export async function importBookAction(formData: FormData): Promise<void> {
   const { db, extractedRoot } = getRuntime();
-  await importExtracted(db, extractedRoot, String(formData.get("slug")));
+  const slug = formData.get("slug");
+  if (typeof slug !== "string") throw new Error("Missing book slug");
+  await importExtracted(db, extractedRoot, slug);
   revalidatePath("/");
 }
 

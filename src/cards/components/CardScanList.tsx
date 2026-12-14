@@ -18,7 +18,7 @@ const UNDO_MS = 5000;
 
 export function CardScanList({ cards, remove }: { cards: ScanCard[]; remove: (id: string) => Promise<void> }) {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
-  const [lastDeleted, setLastDeleted] = useState<string | null>(null);
+  const [undoable, setUndoable] = useState<string[]>([]);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const removeRef = useRef(remove);
   useEffect(() => {
@@ -38,27 +38,28 @@ export function CardScanList({ cards, remove }: { cards: ScanCard[]; remove: (id
 
   function onDelete(id: string) {
     setHidden((prev) => new Set(prev).add(id));
-    setLastDeleted(id);
+    setUndoable((stack) => [...stack, id]);
     timers.current.set(
       id,
       setTimeout(() => {
         timers.current.delete(id);
-        setLastDeleted((current) => (current === id ? null : current));
+        setUndoable((stack) => stack.filter((pending) => pending !== id));
         void removeRef.current(id);
       }, UNDO_MS),
     );
   }
 
   function onUndo() {
-    if (!lastDeleted) return;
-    clearTimeout(timers.current.get(lastDeleted));
-    timers.current.delete(lastDeleted);
+    const id = undoable.at(-1);
+    if (id === undefined) return;
+    clearTimeout(timers.current.get(id));
+    timers.current.delete(id);
     setHidden((prev) => {
       const next = new Set(prev);
-      next.delete(lastDeleted);
+      next.delete(id);
       return next;
     });
-    setLastDeleted(null);
+    setUndoable((stack) => stack.slice(0, -1));
   }
 
   const visible = cards.filter((card) => !hidden.has(card.id));
@@ -102,7 +103,7 @@ export function CardScanList({ cards, remove }: { cards: ScanCard[]; remove: (id
           </li>
         ))}
       </ul>
-      {lastDeleted && (
+      {undoable.length > 0 && (
         <div role="status" className="fixed inset-x-4 bottom-4 mx-auto flex max-w-md items-center justify-between rounded-xl bg-zinc-900 px-4 py-2 text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900">
           <span>Card deleted</span>
           <button type="button" onClick={onUndo} className="min-h-11 px-3 font-medium underline">

@@ -61,6 +61,13 @@ test.describe("mobile (390 px)", () => {
     }
   });
 
+  test("serves figures from the book directory only", async ({ request }) => {
+    const ok = await request.get("/api/figures/sea-and-sky/figures/tide%20chart.png");
+    expect(ok.status()).toBe(200);
+    expect(ok.headers()["content-type"]).toBe("image/png");
+    expect((await request.get("/api/figures/sea-and-sky/figures/leak.png")).status()).toBe(404);
+  });
+
   test("rejects figure path traversal", async ({ request }) => {
     expect((await request.get("/api/figures/sea-and-sky/..%2F..%2Fflashcards.sqlite")).status()).toBe(404);
     expect((await request.get("/api/figures/sea-and-sky/figures/none.png")).status()).toBe(404);

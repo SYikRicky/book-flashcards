@@ -22,7 +22,7 @@ export default async function ScanPage({ params }: { params: Promise<{ slug: str
     back: card.back,
     quote: card.quote,
     sourcePage: card.source_page,
-    ...(card.figure_path ? { figureUrl: `/api/figures/${slug}/${card.figure_path}` } : {}),
+    ...(card.figure_path ? { figureUrl: `/api/figures/${slug}/${card.figure_path.split("/").map(encodeURIComponent).join("/")}` } : {}),
   }));
 
   async function remove(id: string) {

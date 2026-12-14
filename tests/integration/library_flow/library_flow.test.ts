@@ -52,6 +52,16 @@ describe("library flow", () => {
     await expect(importExtracted(db, root, "../etc")).rejects.toThrow(/slug/i);
   });
 
+  it("refuses to import a directory that is not an extracted book", async () => {
+    await expect(importExtracted(db, root, "not-a-book")).rejects.toThrow(/extracted book/i);
+    await expect(importExtracted(db, root, "")).rejects.toThrow(/slug/i);
+  });
+
+  it("rejects a non-integer chapter number", async () => {
+    await importExtracted(db, root, "sea-sky");
+    await expect(startGeneration({ db, jobs, generator: new FakeGenerator() }, "sea-sky", Number.NaN)).rejects.toThrow(/chapter/i);
+  });
+
   it("import -> generate -> delete keeps the library counts right", async () => {
     await importExtracted(db, root, "sea-sky");
     expect(getLibrary(db)).toEqual([{ id: "sea-sky", title: "Sea", chapterCount: 1, cardCount: 0 }]);
