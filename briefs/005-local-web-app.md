@@ -14,6 +14,8 @@ Next.js App Router pages as thin routes over `src/` modules (feature code in `sr
 5. Dark/light via Tailwind, readable at 390 px width. No auth (D2); bind to `127.0.0.1` unless `HOST` set (D32). Update README "Local run" to match reality.
 6. Playwright E2E in `e2e/` (frontend-owned, per standing rules): seed a temp DB + the tiny extracted fixture, fake generator selected by `GENERATOR=fake` env → import → generate → scan → delete → count updates. Screenshot at 390 px and desktop attached to the PR; be picky about pixels (spacing, overflow, tap targets ≥ 44 px) and fix what looks off.
 
+**Regeneration note (D35):** re-running generation adds new cards when the model words fronts differently (live smoke: 7, then 5 more). In the UI, once a chapter is `generated` the button reads "Generate more" with a one-line hint that it may add near-duplicates, which the scan screen lets the owner delete.
+
 ## Seams: tests first
 - Unit (`tests/unit/web/` or the feature folder): job table (dedupes, progress, failure state), path-traversal guard, cloze renderer (pure).
 - Integration: Server Action functions called directly against in-memory DB (import → generate with fake → delete).
