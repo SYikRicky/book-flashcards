@@ -24,3 +24,14 @@ export async function getChapter(db: Database.Database, bookId: string, number: 
 export function setChapterStatus(db: Database.Database, bookId: string, number: number, status: ChapterStatus): void {
   db.prepare("update chapter_status set status = ? where book_id = ? and number = ?").run(status, bookId, number);
 }
+
+/** Directory the book was imported from, or null for an unknown book. */
+export function getBookDir(db: Database.Database, bookId: string): string | null {
+  const row = db.prepare("select source_dir from books where id = ?").get(bookId) as { source_dir: string } | undefined;
+  return row?.source_dir ?? null;
+}
+
+/** Moves a chapter from `not_read` to `read`; a chapter already read or generated is left alone. */
+export function markChapterRead(db: Database.Database, bookId: string, number: number): void {
+  db.prepare("update chapter_status set status = 'read' where book_id = ? and number = ? and status = 'not_read'").run(bookId, number);
+}

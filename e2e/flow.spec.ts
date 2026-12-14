@@ -1,0 +1,86 @@
+/// <reference lib="dom" />
+import { expect, test } from "@playwright/test";
+
+const SHOTS = "docs/screenshots";
+
+test.describe.configure({ mode: "serial" });
+
+test.describe("mobile (390 px)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+
+  test("import, generate, scan and delete", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("No books yet")).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/005-library-import-390.png` });
+
+    await page.getByRole("button", { name: "Import" }).click();
+    await expect(page.getByRole("link", { name: /The Sea and the Sky/ })).toBeVisible();
+    await expect(page.getByText("2 chapters · 0 cards")).toBeVisible();
+
+    await page.getByRole("link", { name: /The Sea and the Sky/ }).click();
+    const tides = page.getByTestId("chapter").first();
+    await expect(tides.getByTestId("status")).toHaveText("not read");
+    await expect(tides.getByRole("button", { name: "I finished this → Generate" })).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/005-chapters-390.png` });
+
+    await tides.getByRole("button", { name: "I finished this → Generate" }).click();
+    await expect(tides.getByTestId("status")).toHaveText("generated", { timeout: 20_000 });
+    await expect(tides).toContainText("3 cards");
+    await expect(tides.getByRole("button", { name: "Generate more" })).toBeVisible();
+    await expect(tides).toContainText("near-duplicates");
+
+    await tides.getByRole("link", { name: /Scan cards/ }).click();
+    await expect(page.getByTestId("card-count")).toHaveText("3 cards · ~1 min to scan");
+    await expect(page.getByTestId("card")).toHaveCount(3);
+    await page.screenshot({ path: `${SHOTS}/005-scan-390.png`, fullPage: true });
+
+    await page.getByRole("button", { name: /^Delete card/ }).first().click();
+    await expect(page.getByTestId("card-count")).toHaveText("2 cards · ~1 min to scan");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByTestId("card-count")).toHaveText("3 cards · ~1 min to scan");
+
+    await page.getByRole("button", { name: /^Delete card/ }).first().click();
+    await expect(page.getByTestId("card-count")).toHaveText("2 cards · ~1 min to scan");
+    await page.waitForTimeout(5600);
+    await page.reload();
+    await expect(page.getByTestId("card")).toHaveCount(2);
+
+    await page.goto("/");
+    await expect(page.getByText("2 chapters · 2 cards")).toBeVisible();
+  });
+
+  test("tap targets are at least 44 px and nothing overflows horizontally", async ({ page }) => {
+    for (const path of ["/", "/books/sea-and-sky", "/books/sea-and-sky/chapters/1"]) {
+      await page.goto(path);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${path} overflows horizontally`).toBeLessThanOrEqual(0);
+      for (const control of await page.locator("button, a").all()) {
+        const box = await control.boundingBox();
+        if (box) expect(box.height, `${path}: ${await control.innerText()}`).toBeGreaterThanOrEqual(44);
+      }
+    }
+  });
+
+  test("serves figures from the book directory only", async ({ request }) => {
+    const ok = await request.get("/api/figures/sea-and-sky/figures/tide%20chart.png");
+    expect(ok.status()).toBe(200);
+    expect(ok.headers()["content-type"]).toBe("image/png");
+    expect((await request.get("/api/figures/sea-and-sky/figures/leak.png")).status()).toBe(404);
+  });
+
+  test("rejects figure path traversal", async ({ request }) => {
+    expect((await request.get("/api/figures/sea-and-sky/..%2F..%2Fflashcards.sqlite")).status()).toBe(404);
+    expect((await request.get("/api/figures/sea-and-sky/figures/none.png")).status()).toBe(404);
+    expect((await request.get("/api/figures/nope/x.png")).status()).toBe(404);
+  });
+});
+
+test.describe("desktop", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("scan screen at desktop width", async ({ page }) => {
+    await page.goto("/books/sea-and-sky/chapters/1");
+    await expect(page.getByTestId("card")).toHaveCount(2);
+    await page.screenshot({ path: `${SHOTS}/005-scan-desktop.png` });
+  });
+});
