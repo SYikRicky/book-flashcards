@@ -12,9 +12,7 @@ export const BUDGET = {
   quotaMax: 6,
   /** A heading counts as a section once this much text sits under it. */
   sectionChars: 500,
-  /** A window is worth at least this many cards per section, so a short section still gets a card. */
-  cardsPerSection: 1,
-  /** The chapter's total quota is held to about this many cards per page (0.7 left short, heading-dense sections went uncarded on a real chapter). */
+  /** The chapter's total quota is held to about this many cards per page. */
   cardsPerPage: 0.85,
   /** Hard cap on cards in one chapter. */
   chapterCap: 40,
@@ -28,7 +26,7 @@ export interface Quota {
 const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
 /**
- * Card quota per window: proportional to its text (about one card per `charsPerCard`, or `cardsPerSection` per section if that is more; 2 to 6), then scaled so the
+ * Card quota per window: proportional to its text (about one card per `charsPerCard`, or one per section if that is more; 2 to 6), then scaled so the
  * chapter stays near `cardsPerPage` and under the hard cap. If there are more windows than the cap allows, only the
  * largest windows get a quota of 1 and the rest 0 (skipped).
  */
@@ -49,7 +47,7 @@ export function allocateQuotas(windows: { chars: number; sections: number }[], p
   }
 
   const raw = windows.map((window) =>
-    clamp(Math.max(window.chars / BUDGET.charsPerCard, window.sections * BUDGET.cardsPerSection), BUDGET.quotaMin, BUDGET.quotaMax),
+    clamp(Math.max(window.chars / BUDGET.charsPerCard, window.sections), BUDGET.quotaMin, BUDGET.quotaMax),
   );
   const total = raw.reduce((sum, value) => sum + value, 0);
   let max: number[];

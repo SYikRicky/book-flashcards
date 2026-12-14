@@ -8,7 +8,7 @@ export interface GenerationWindow {
   outline: string[];
   /** Characters of text (figure captions included). */
   chars: number;
-  /** Headings with at least `sectionChars` of text under them: the sections worth a card each. */
+  /** Headings with at least `charsUnderHeading` of text under them: the sections worth a card each. */
   sections: number;
 }
 
@@ -29,7 +29,7 @@ export function splitIntoWindows(chapter: Chapter): GenerationWindow[] {
   const windows: GenerationWindow[] = [];
   let current: GenerationWindow | undefined;
   let pages = new Set<number>();
-  let sectionChars = 0; // text under the section heading currently open in `current`
+  let charsUnderHeading = 0; // text under the section heading currently open in `current`
 
   for (const block of blocks) {
     const startsSection = isSectionHeading(block);
@@ -37,17 +37,17 @@ export function splitIntoWindows(chapter: Chapter): GenerationWindow[] {
     const tooManyPages = current !== undefined && !pages.has(block.page) && pages.size >= BUDGET.maxWindowPages;
     if (!current || tooManyPages || (startsSection && full)) {
       current = { blocks: [], outline: [], chars: 0, sections: 0 };
-      sectionChars = 0;
+      charsUnderHeading = 0;
       windows.push(current);
       pages = new Set();
     }
-    if (startsSection) sectionChars = 0;
-    const sectionBefore = sectionChars;
+    if (startsSection) charsUnderHeading = 0;
+    const charsBefore = charsUnderHeading;
     current.blocks.push(block);
     current.chars += textOf(block).length;
     if (!startsSection) {
-      sectionChars += textOf(block).length;
-      if (sectionBefore < BUDGET.sectionChars && sectionChars >= BUDGET.sectionChars && current.outline.length > 0) current.sections++;
+      charsUnderHeading += textOf(block).length;
+      if (charsBefore < BUDGET.sectionChars && charsUnderHeading >= BUDGET.sectionChars && current.outline.length > 0) current.sections++; // the outline check: text before the first heading is no section
     }
     pages.add(block.page);
     if (startsSection) current.outline.push(block.text.trim());

@@ -14,7 +14,6 @@ describe("budget constants", () => {
       quotaMax: 6,
       cardsPerPage: 0.85,
       sectionChars: 500,
-      cardsPerSection: 1,
       chapterCap: 40,
     });
   });
