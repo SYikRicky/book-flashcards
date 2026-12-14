@@ -6,6 +6,7 @@ const request = {
   language: "zh-HK" as const,
   blocks: [{ type: "paragraph" as const, text: "The moon pulls on the sea.", page: 1, bbox: [0, 0, 1, 1] as [number, number, number, number] }],
   cardsPerWindow: { min: 2, max: 4 },
+  outline: ["Introduction", "Context Length"],
 };
 const card = { type: "qa", front: "月亮拉動什麼？", back: "海水。", source_page: 1, quote: "The moon pulls on the sea.", tags: [] };
 
@@ -18,6 +19,23 @@ function fake(result: Partial<SpawnResult>) {
   return { spawn, calls };
 }
 const envelope = (structured: unknown) => JSON.stringify({ is_error: false, structured_output: structured });
+
+describe("ClaudeCliGenerator prompt", () => {
+  it("tells the model the quota and the section outline of the window", async () => {
+    const { spawn, calls } = fake({ stdout: envelope({ cards: [] }) });
+    await new ClaudeCliGenerator({ spawn }).generate(request);
+    const prompt = calls[0]?.input ?? "";
+    expect(prompt).toContain("between 2 and 4 cards");
+    expect(prompt).toContain("- Introduction");
+    expect(prompt).toContain("- Context Length");
+  });
+
+  it("says so when the window has no headings", async () => {
+    const { spawn, calls } = fake({ stdout: envelope({ cards: [] }) });
+    await new ClaudeCliGenerator({ spawn }).generate({ ...request, outline: [] });
+    expect(calls[0]?.input).toContain("(no headings in this passage)");
+  });
+});
 
 describe("ClaudeCliGenerator", () => {
   it("returns the cards from structured_output", async () => {

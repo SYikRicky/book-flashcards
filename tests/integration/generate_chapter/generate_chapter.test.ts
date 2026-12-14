@@ -4,7 +4,7 @@ import { join } from "node:path";
 import Database from "better-sqlite3";
 import { beforeEach, describe, expect, it } from "vitest";
 import { importBook, listChapters } from "../../../src/books";
-import { listCards } from "../../../src/cards";
+import { insertCard, listCards } from "../../../src/cards";
 import { migrate } from "../../../src/core/db";
 import { type CandidateCard, type CardGenerator, type GenerateRequest, generateChapter } from "../../../src/generation";
 
@@ -12,7 +12,7 @@ const block = (text: string, page: number) => ({ type: "paragraph", text, page, 
 const blocks = [
   block("The moon pulls on the sea.", 1),
   block("Spring tides are large.", 2),
-  ...[3, 4, 5, 6, 7].map((page) => block(`Filler paragraph ${page}.`, page)),
+  ...[3, 4, 5, 6, 7].map((page) => block(`Filler paragraph ${page}. ${"z".repeat(450)}`, page)),
   block("Warm air rises.", 8),
 ];
 
@@ -56,7 +56,7 @@ beforeEach(async () => {
 describe("generateChapter", () => {
   it("inserts valid cards from every window and marks the chapter generated", async () => {
     const result = await generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 1);
-    expect(result).toEqual({ inserted: 3, rejected: [], skippedDuplicates: 0 });
+    expect(result).toEqual({ inserted: 3, rejected: [], skippedDuplicates: 0, skippedOverCap: 0 });
     expect(listCards(db, { bookId: "sea-sky", chapter: 1 })).toHaveLength(3);
     expect(listChapters(db, "sea-sky")[0]?.status).toBe("generated");
   });
@@ -84,7 +84,7 @@ describe("generateChapter", () => {
       return call === 1 ? [fake, spring] : [];
     });
     const result = await generateChapter(db, generator, "sea-sky", 1);
-    expect(result).toEqual({ inserted: 2, rejected: [], skippedDuplicates: 0 });
+    expect(result).toEqual({ inserted: 2, rejected: [], skippedDuplicates: 0, skippedOverCap: 0 });
     const retry = generator.requests.find((r) => r.fixes);
     expect(retry?.fixes).toEqual([{ card: fake, reasons: [{ code: "quote_not_on_page", page: 1 }] }]);
     expect(generator.requests.filter((r) => r.fixes)).toHaveLength(1);
@@ -101,11 +101,50 @@ describe("generateChapter", () => {
     expect(listCards(db, { bookId: "sea-sky" }).map((c) => c.front)).toEqual([moon.front]);
   });
 
-  it("asks for at most ten cards per chapter across all windows", async () => {
+  it("sends each window its card quota and its outline", async () => {
+    const generator = new FakeGenerator(() => []);
+    await generateChapter(db, generator, "sea-sky", 1);
+    for (const request of generator.requests) {
+      expect(request.cardsPerWindow.max).toBeGreaterThanOrEqual(1);
+      expect(request.cardsPerWindow.min).toBeLessThanOrEqual(request.cardsPerWindow.max);
+      expect(request.outline).toEqual([]); // this chapter has no headings
+    }
+  });
+
+  it("holds the quotas of a chapter to its length (about 0.85 cards per page, never above 40)", async () => {
     const generator = new FakeGenerator(() => []);
     await generateChapter(db, generator, "sea-sky", 1);
     const total = generator.requests.reduce((sum, r) => sum + r.cardsPerWindow.max, 0);
-    expect(total).toBeLessThanOrEqual(10);
+    expect(total).toBeLessThanOrEqual(Math.min(40, Math.ceil(8 * 0.85)));
+  });
+
+  it("never stores more than 40 cards in a chapter, counting cards that already exist", async () => {
+    for (let i = 0; i < 38; i++) await insertCard(db, { ...moon, front: `舊卡${i}？`, book_id: "sea-sky", chapter: 1 });
+    const many = Array.from({ length: 5 }, (_, i) => ({ ...moon, front: `新卡${i}？` }));
+    const result = await generateChapter(db, new FakeGenerator(() => many), "sea-sky", 1);
+    expect(listCards(db, { bookId: "sea-sky" }).length).toBeLessThanOrEqual(40);
+    expect(result.inserted).toBeLessThanOrEqual(2);
+  });
+
+  it("stores no more cards from a window than its quota, even if the generator returns extra", async () => {
+    const generator = new FakeGenerator((req) => Array.from({ length: 9 }, (_, i) => ({ ...moon, front: `卡${req.blocks[0]?.page}-${i}？` })));
+    const result = await generateChapter(db, generator, "sea-sky", 1);
+    const quotaTotal = generator.requests.reduce((sum, r) => sum + r.cardsPerWindow.max, 0);
+    expect(result.inserted).toBe(quotaTotal);
+  });
+
+  it("skips a front that an earlier window of the same run already produced", async () => {
+    const result = await generateChapter(db, new FakeGenerator(() => [moon]), "sea-sky", 1);
+    expect(result.inserted).toBe(1);
+    expect(result.skippedDuplicates).toBe(1);
+  });
+
+  it("keeps existing cards and adds only new ones on a re-run", async () => {
+    await generateChapter(db, new FakeGenerator(() => [moon]), "sea-sky", 1);
+    const before = listCards(db, { bookId: "sea-sky" });
+    const result = await generateChapter(db, new FakeGenerator(() => [moon, spring]), "sea-sky", 1);
+    expect(result.inserted).toBe(1);
+    expect(listCards(db, { bookId: "sea-sky" }).slice(0, 1)).toEqual(before);
   });
 
   it("reports items still invalid after the retry as rejected", async () => {
@@ -119,7 +158,7 @@ describe("generateChapter", () => {
     await generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 1);
     const before = listCards(db, { bookId: "sea-sky" });
     const again = await generateChapter(db, new FakeGenerator(byWindow), "sea-sky", 1);
-    expect(again).toEqual({ inserted: 0, rejected: [], skippedDuplicates: 3 });
+    expect(again).toEqual({ inserted: 0, rejected: [], skippedDuplicates: 3, skippedOverCap: 0 });
     expect(listCards(db, { bookId: "sea-sky" })).toEqual(before);
   });
 

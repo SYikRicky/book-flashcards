@@ -13,7 +13,10 @@ export interface GenerateRequest {
   /** One window of consecutive blocks; every quote must come verbatim from a single one of them. */
   blocks: Block[];
   language: "zh-HK";
+  /** Card quota for this window, proportional to its text (see budget.ts). */
   cardsPerWindow: { min: number; max: number };
+  /** Headings inside the window; each substantive one should get at least one card. */
+  outline: string[];
   /** Set on the retry: return corrected versions of only these cards. */
   fixes?: FailedCard[];
 }

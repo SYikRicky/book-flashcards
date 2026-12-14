@@ -12,7 +12,7 @@ async function main(slug: string | undefined, chapter: string | undefined): Prom
       onProgress: ({ window, windows, inserted }) => console.error(`window ${window}/${windows}: ${inserted} cards so far`),
     });
     console.log(
-      `${slug} ch.${chapter}: inserted ${result.inserted}, rejected ${result.rejected.length}, duplicates skipped ${result.skippedDuplicates}`,
+      `${slug} ch.${chapter}: inserted ${result.inserted}, rejected ${result.rejected.length}, duplicates skipped ${result.skippedDuplicates}, over cap ${result.skippedOverCap}`,
     );
     for (const { card, reasons } of result.rejected) {
       console.error(`rejected "${card.front}": ${reasons.map((r) => r.code).join(", ")}`);
