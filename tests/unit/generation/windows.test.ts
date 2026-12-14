@@ -29,7 +29,7 @@ describe("splitIntoWindows", () => {
   });
 
   it("forces a break after five distinct pages even without headings", () => {
-    const blocks = Array.from({ length: 12 }, (_, i) => para(`b${i + 1}`, i + 1));
+    const blocks = Array.from({ length: 12 }, (_, i) => long(i + 1));
     const windows = splitIntoWindows(chapter(blocks));
     expect(windows.map((w) => new Set(w.blocks.map((b) => b.page)).size)).toEqual([5, 5, 2]);
   });
