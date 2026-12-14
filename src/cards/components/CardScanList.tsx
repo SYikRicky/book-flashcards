@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { secondaryButton } from "../../core/components/styles";
 import { splitCloze } from "../cloze";
+import { FigureThumb } from "./FigureThumb";
 
 export interface ScanCard {
   id: string;
@@ -12,6 +13,7 @@ export interface ScanCard {
   quote: string;
   sourcePage: number;
   figureUrl?: string;
+  figureCaption?: string;
 }
 
 const UNDO_MS = 5000;
@@ -88,10 +90,7 @@ export function CardScanList({ cards, remove }: { cards: ScanCard[]; remove: (id
                 : card.front}
             </p>
             <p className="mt-2 break-words text-zinc-700 dark:text-zinc-300">{card.back}</p>
-            {card.figureUrl && (
-              // eslint-disable-next-line @next/next/no-img-element -- local file served by our own route
-              <img src={card.figureUrl} alt="Figure from the source page" className="mt-3 max-h-40 rounded-lg border border-zinc-200 dark:border-zinc-700" />
-            )}
+            {card.figureUrl && <FigureThumb src={card.figureUrl} caption={card.figureCaption} />}
             <blockquote className="mt-3 break-words border-l-2 border-zinc-300 pl-3 text-sm text-zinc-500 dark:border-zinc-600">
               “{card.quote}” <span className="whitespace-nowrap">· p.{card.sourcePage}</span>
             </blockquote>

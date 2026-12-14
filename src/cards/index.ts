@@ -4,3 +4,4 @@ export type { Block, Card, CardError, CardType, Chapter, NewCard, ValidationResu
 export { validateCard } from "./validate";
 export { deleteCard, insertCard, listCards } from "./store";
 export { type ClozeSegment, splitCloze } from "./cloze";
+export { figureCaption, figureUrl } from "./figures";

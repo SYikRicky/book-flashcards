@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { panel, secondaryButton } from "../src/core/components/styles";
+import { ProgressBar } from "../src/core/components/ProgressBar";
+import { panel, primaryButton, secondaryButton } from "../src/core/components/styles";
 import { getLibrary, getRuntime, listImportable } from "../src/library";
+import { getBookProgress, getStreakDays, getTodayCounters, getTodayQueue } from "../src/review";
 import { importBookAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -9,11 +11,35 @@ export default function LibraryPage() {
   const { db, extractedRoot } = getRuntime();
   const books = getLibrary(db);
   const importable = listImportable(db, extractedRoot);
+  const now = new Date();
+  const due = getTodayQueue(db, now).length;
+  const counters = getTodayCounters(db, now);
+  const streak = getStreakDays(db, now);
+  const progress = new Map(getBookProgress(db).map((p) => [p.bookId, p]));
 
   return (
     <div className="flex flex-col gap-8">
+      {books.length > 0 && (
+        <section className={`${panel} flex flex-col gap-3`}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-semibold">Review ({due} due)</h1>
+              <p data-testid="home-counters" className="text-sm text-zinc-600 dark:text-zinc-400">
+                New {counters.newDone}/{counters.newLimit} · Reviews {counters.reviewsDone}/{counters.reviewsLimit}
+              </p>
+            </div>
+            <p data-testid="streak" className="whitespace-nowrap text-sm font-medium">
+              Streak: {streak} {streak === 1 ? "day" : "days"}
+            </p>
+          </div>
+          <Link href="/review" className={primaryButton}>
+            {due > 0 ? "Start review" : "Nothing due"}
+          </Link>
+        </section>
+      )}
+
       <section>
-        <h1 className="mb-3 text-xl font-semibold">Library</h1>
+        <h2 className="mb-3 text-lg font-semibold">Library</h2>
         {books.length === 0 ? (
           <p className="text-zinc-600 dark:text-zinc-400">No books yet. Import an extracted book below.</p>
         ) : (
@@ -25,6 +51,14 @@ export default function LibraryPage() {
                   <span className="text-sm text-zinc-600 dark:text-zinc-400">
                     {book.chapterCount} chapters · {book.cardCount} cards
                   </span>
+                  {book.cardCount > 0 && (
+                    <span className="mt-3 block">
+                      <ProgressBar value={progress.get(book.id)?.cardsSeen ?? 0} max={book.cardCount} label={`${book.title} cards reviewed`} />
+                      <span data-testid="book-progress" className="mt-1 block text-xs text-zinc-500">
+                        {progress.get(book.id)?.cardsSeen ?? 0} of {book.cardCount} reviewed · {progress.get(book.id)?.cardsMature ?? 0} mature
+                      </span>
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
