@@ -15,7 +15,7 @@ phone (PWA) ──https──► tailscale serve ──► 127.0.0.1:3010 (pnpm 
 4. **Install:** in Safari/Chrome on the phone, Share → Add to Home Screen. Open Review once while online:
    today's cards and figures are saved on the phone. Grades made offline are stored on the phone and sent
    when you are back online (each is applied once, so a retry never double-counts).
-5. **Backup:** `pnpm backup` writes `data/backups/YYYY-MM-DD.sqlite` (SQLite's online backup, safe while the app runs)
+5. **Backup:** `pnpm backup` writes a new `data/backups/YYYY-MM-DDTHHMMSS.sqlite` (UTC, never overwrites) (SQLite's online backup, safe while the app runs)
    and keeps the last 14. Daily at 04:30: use `com.bookflashcards.backup.plist.template` the same way. To restore, stop
    the app and copy a backup over `data/flashcards.sqlite`.
 6. **Update:** `git pull && pnpm install`, then `launchctl kickstart -k gui/$(id -u)/com.bookflashcards` (it rebuilds on start).
