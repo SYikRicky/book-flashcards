@@ -1,10 +1,9 @@
 import type Database from "better-sqlite3";
 import { getChapter, setChapterStatus } from "../books";
 import { insertCard, listCards, normalizeText } from "../cards";
+import { BUDGET, allocateQuotas } from "./budget";
 import type { CandidateCard, CardGenerator, FailedCard } from "./types";
 import { splitIntoWindows } from "./windows";
-
-const TARGET_CARDS = { min: 6, max: 10 };
 
 export interface GenerationProgress {
   window: number;
@@ -17,9 +16,14 @@ export interface GenerationResult {
   inserted: number;
   rejected: FailedCard[];
   skippedDuplicates: number;
+  /** Valid candidates left out because the chapter already holds the hard cap of cards. */
+  skippedOverCap: number;
 }
 
-/** Generates cards for one imported chapter window by window; invalid cards get one retry, then are dropped (D31). */
+/**
+ * Generates cards for one imported chapter, section-aware window by window, each window with a quota proportional to
+ * its text (D43). Invalid cards get one retry, then are dropped; fronts already in the chapter are skipped (D35).
+ */
 export async function generateChapter(
   db: Database.Database,
   generator: CardGenerator,
@@ -31,11 +35,14 @@ export async function generateChapter(
   if (!chapter) throw new Error(`Unknown chapter ${chapterNo} of book ${bookId}`);
 
   const windows = splitIntoWindows(chapter);
-  if (windows.length === 0) return { inserted: 0, rejected: [], skippedDuplicates: 0 };
-  const max = Math.max(1, Math.floor(TARGET_CARDS.max / windows.length));
-  const cardsPerWindow = { min: Math.min(max, Math.ceil(TARGET_CARDS.min / windows.length)), max };
-  const seenFronts = new Set(listCards(db, { bookId, chapter: chapterNo }).map((card) => normalizeText(card.front)));
-  const result: GenerationResult = { inserted: 0, rejected: [], skippedDuplicates: 0 };
+  const empty: GenerationResult = { inserted: 0, rejected: [], skippedDuplicates: 0, skippedOverCap: 0 };
+  if (windows.length === 0) return empty;
+  const pageCount = new Set(chapter.blocks.map((block) => block.page)).size;
+  const quotas = allocateQuotas(windows, pageCount);
+  const existing = listCards(db, { bookId, chapter: chapterNo });
+  const seenFronts = new Set(existing.map((card) => normalizeText(card.front)));
+  const room = () => BUDGET.chapterCap - existing.length - result.inserted;
+  const result: GenerationResult = { ...empty };
 
   /** Stores each candidate; returns the ones the validator refused. */
   const store = async (candidates: CandidateCard[]): Promise<FailedCard[]> => {
@@ -44,6 +51,10 @@ export async function generateChapter(
       const front = normalizeText(card.front);
       if (seenFronts.has(front)) {
         result.skippedDuplicates++;
+        continue;
+      }
+      if (room() <= 0) {
+        result.skippedOverCap++;
         continue;
       }
       const stored = await insertCard(db, { ...card, book_id: bookId, chapter: chapterNo });
@@ -57,14 +68,17 @@ export async function generateChapter(
     return failed;
   };
 
-  for (const [index, blocks] of windows.entries()) {
-    const request = { chapterTitle: chapter.title, blocks, language: "zh-HK" as const, cardsPerWindow };
-    const failed = await store(await generator.generate(request));
-    if (failed.length > 0) {
-      const retried = (await generator.generate({ ...request, fixes: failed })).slice(0, failed.length);
-      const stillFailed = await store(retried);
-      const unanswered = failed.slice(retried.length);
-      result.rejected.push(...stillFailed, ...unanswered);
+  for (const [index, window] of windows.entries()) {
+    const quota = quotas[index] ?? { min: 0, max: 0 };
+    if (quota.max > 0 && room() > 0) {
+      const request = { chapterTitle: chapter.title, blocks: window.blocks, language: "zh-HK" as const, cardsPerWindow: quota, outline: window.outline };
+      const failed = await store(await generator.generate(request));
+      if (failed.length > 0) {
+        const retried = (await generator.generate({ ...request, fixes: failed })).slice(0, failed.length);
+        const stillFailed = await store(retried);
+        const unanswered = failed.slice(retried.length);
+        result.rejected.push(...stillFailed, ...unanswered);
+      }
     }
     options.onProgress?.({ window: index + 1, windows: windows.length, inserted: result.inserted });
   }

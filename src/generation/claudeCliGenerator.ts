@@ -125,6 +125,7 @@ export class ClaudeCliGenerator implements CardGenerator {
       chapter_title: request.chapterTitle,
       min: String(request.cardsPerWindow.min),
       max: String(request.cardsPerWindow.max),
+      outline: request.outline.length ? request.outline.map((heading) => `- ${heading}`).join("\n") : "(no headings in this passage)",
       blocks: request.blocks.map(renderBlock).join("\n---\n"),
       fixes: failed ? fill(readPrompt("fix.md"), { failed }) : "",
     });
