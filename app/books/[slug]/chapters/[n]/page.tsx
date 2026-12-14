@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getChapter } from "../../../../../src/books";
-import { listCards } from "../../../../../src/cards";
+import { figureCaption, figureUrl, listCards } from "../../../../../src/cards";
 import { CardScanList, type ScanCard } from "../../../../../src/cards/components/CardScanList";
 import { getRuntime } from "../../../../../src/library";
 import { deleteCardAction } from "../../../../actions";
@@ -22,7 +22,9 @@ export default async function ScanPage({ params }: { params: Promise<{ slug: str
     back: card.back,
     quote: card.quote,
     sourcePage: card.source_page,
-    ...(card.figure_path ? { figureUrl: `/api/figures/${slug}/${card.figure_path.split("/").map(encodeURIComponent).join("/")}` } : {}),
+    ...(card.figure_path
+      ? { figureUrl: figureUrl(slug, card.figure_path), figureCaption: figureCaption(chapter, card.figure_path) }
+      : {}),
   }));
 
   async function remove(id: string) {
