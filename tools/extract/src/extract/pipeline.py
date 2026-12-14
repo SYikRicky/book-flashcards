@@ -10,6 +10,8 @@ from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling_core.types.doc import DocItemLabel, DoclingDocument
 
+from extract.openers import split_at_openers
+
 BLOCK_TYPES = {
     DocItemLabel.SECTION_HEADER: "heading",
     DocItemLabel.TITLE: "heading",
@@ -79,11 +81,11 @@ def list_blocks(
     return blocks, dropped
 
 
-def split_chapters(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Split blocks into chapters at each top-level heading.
+def split_by_heading_depth(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Split blocks into chapters at each top-level heading (the fallback strategy).
 
     Docling has no reliable TOC for most PDFs, so this uses the document's first
-    heading level as the fallback. Blocks before the first heading form no chapter.
+    heading level. Blocks before the first heading form no chapter.
 
     Args:
         blocks: Anchored blocks in reading order.
@@ -103,6 +105,28 @@ def split_chapters(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return chapters
 
 
+def split_chapters(
+    blocks: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Split blocks into chapters at printed chapter openers, else by heading depth.
+
+    Args:
+        blocks: Anchored blocks in reading order.
+
+    Returns:
+        The chapters, and manifest fields: `split_strategy` plus, for the openers
+        strategy, `dropped_front_matter_blocks` and `dropped_back_matter_blocks`.
+    """
+    split = split_at_openers(blocks)
+    if split is None:
+        return split_by_heading_depth(blocks), {"split_strategy": "heading_depth"}
+    return split.chapters, {
+        "split_strategy": "openers",
+        "dropped_front_matter_blocks": split.dropped_front,
+        "dropped_back_matter_blocks": split.dropped_back,
+    }
+
+
 def extract_pdf(pdf: Path, out_dir: Path) -> dict[str, Any]:
     """Extract a PDF into `out_dir`.
 
@@ -116,7 +140,7 @@ def extract_pdf(pdf: Path, out_dir: Path) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     doc = create_converter().convert(pdf).document
     blocks, dropped = list_blocks(doc, out_dir)
-    chapters = split_chapters(blocks)
+    chapters, split_info = split_chapters(blocks)
     for chapter in chapters:
         (out_dir / f"chapter-{chapter['number']}.json").write_text(
             json.dumps(chapter, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -133,6 +157,7 @@ def extract_pdf(pdf: Path, out_dir: Path) -> dict[str, Any]:
             for c in chapters
         ],
         "dropped_blocks": dropped,
+        **split_info,
         "extraction_version": f"docling {version('docling')}",
     }
     (out_dir / "manifest.json").write_text(

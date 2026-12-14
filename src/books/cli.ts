@@ -5,8 +5,8 @@ async function main(dir: string | undefined): Promise<void> {
   if (!dir) throw new Error("usage: pnpm import-book <extractedDir>");
   const db = openDb();
   try {
-    const { bookId, chapterCount } = await importBook(db, dir);
-    console.log(`imported ${bookId}: ${chapterCount} chapters`);
+    const { bookId, chapterCount, pruned } = await importBook(db, dir);
+    console.log(`imported ${bookId}: ${chapterCount} chapters${pruned ? `, removed ${pruned} stale` : ""}`);
   } finally {
     db.close();
   }
