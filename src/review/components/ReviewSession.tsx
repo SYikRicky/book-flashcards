@@ -54,7 +54,7 @@ export function ReviewSession({
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
       if (event.key === " ") {
         event.preventDefault();
         if (card) setRevealed(true);

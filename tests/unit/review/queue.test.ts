@@ -100,6 +100,23 @@ describe("getTodayQueue: due reviews and overflow", () => {
   });
 });
 
+describe("getTodayCounters", () => {
+  it("counts a new card regraded while learning as one new card and no reviews", () => {
+    const [card] = seedCards(db, { perChapter: 1 }) as [string];
+    submitReview(db, card, Rating.Again, NOW); // new -> learning, due in 1 minute
+    const later = new Date(NOW.getTime() + 2 * 60_000);
+    submitReview(db, card, Rating.Again, later);
+    submitReview(db, card, Rating.Again, new Date(later.getTime() + 2 * 60_000));
+    expect(getTodayCounters(db, later)).toMatchObject({ newDone: 1, reviewsDone: 0 });
+  });
+
+  it("falls back to default limits and Hong Kong time when settings are missing or invalid", () => {
+    db.prepare("delete from settings where key in ('new_per_day', 'reviews_per_day')").run();
+    db.prepare("update settings set value = 'Mars/Olympus' where key = 'timezone'").run();
+    expect(getTodayCounters(db, NOW)).toEqual({ newDone: 0, newLimit: 10, reviewsDone: 0, reviewsLimit: 60 });
+  });
+});
+
 describe("submitReview", () => {
   it("writes the new state and a log row together", () => {
     const [card] = seedCards(db, { perChapter: 1 }) as [string];

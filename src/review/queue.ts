@@ -52,16 +52,19 @@ export function getTodayCounters(db: Database.Database, now: Date): TodayCounter
   const settings = getSettings(db);
   const today = studyDay(now, settings.timezone, settings.rolloverHour);
   const since = new Date(now.getTime() - 48 * 3_600_000).toISOString();
-  const rows = db.prepare("select reviewed_at, state_before from review_log where reviewed_at >= ?").all(since) as {
+  const rows = db.prepare("select card_id, reviewed_at, state_before from review_log where reviewed_at >= ?").all(since) as {
+    card_id: string;
     reviewed_at: string;
     state_before: number;
   }[];
   const todays = rows.filter((row) => studyDay(new Date(row.reviewed_at), settings.timezone, settings.rolloverHour) === today);
-  const newDone = todays.filter((row) => row.state_before === NEW_STATE).length;
+  // A card regraded while (re)learning uses one daily slot, however many times it is graded.
+  const newCards = new Set(todays.filter((row) => row.state_before === NEW_STATE).map((row) => row.card_id));
+  const reviewedCards = new Set(todays.filter((row) => row.state_before !== NEW_STATE && !newCards.has(row.card_id)).map((row) => row.card_id));
   return {
-    newDone,
+    newDone: newCards.size,
     newLimit: settings.newPerDay,
-    reviewsDone: todays.length - newDone,
+    reviewsDone: reviewedCards.size,
     reviewsLimit: settings.reviewsPerDay,
   };
 }
