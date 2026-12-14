@@ -64,7 +64,7 @@ data/           gitignored: books, extracted JSON, SQLite db
 pnpm install
 uv sync --all-packages
 uv run python -m extract <book.pdf> --out data/extracted/<slug>/   # once per book
-pnpm dev          # http://127.0.0.1:3000 ; HOST=0.0.0.0 pnpm dev to reach it over the tailnet
+pnpm dev          # http://127.0.0.1:3010 (PORT=... to change); HOST=0.0.0.0 pnpm dev to reach it over the tailnet
 ```
 
 Open the page, **Import** the book, press **I finished this → Generate** on a chapter (uses your
