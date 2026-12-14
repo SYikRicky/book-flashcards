@@ -23,7 +23,11 @@ export function ReviewSwitch({
     const next = !on;
     setOn(next);
     startTransition(async () => {
-      await setInReview(slug, chapter, next);
+      try {
+        await setInReview(slug, chapter, next);
+      } catch {
+        setOn(!next); // the server refused: show the real state again
+      }
       router.refresh();
     });
   }

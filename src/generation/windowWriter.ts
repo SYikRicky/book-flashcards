@@ -14,8 +14,6 @@ export interface WriteResult {
 
 export interface WindowWriter {
   result: WriteResult;
-  /** New cards the run may still add. */
-  room(): number;
   /** Asks the generator about one window and stores what passes the validator; returns how many cards were stored. */
   run(window: { blocks: Block[]; outline: string[] }, quota: Quota): Promise<number>;
 }
@@ -75,5 +73,5 @@ export function createWindowWriter(
     return added;
   };
 
-  return { result, room, run };
+  return { result, run };
 }

@@ -50,6 +50,8 @@ export async function generateChapter(
   return {
     ...writer.result,
     rejected: [...writer.result.rejected, ...gaps.rejected],
+    skippedDuplicates: writer.result.skippedDuplicates + gaps.skippedDuplicates,
+    skippedOverCap: writer.result.skippedOverCap + gaps.skippedOverCap,
     gapFilled: gaps.inserted,
     gapSections: gaps.filled,
   };
