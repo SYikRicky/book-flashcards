@@ -10,6 +10,7 @@ from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling_core.types.doc import DocItemLabel, DoclingDocument
 
+from extract.ocr import FigureOcr, add_ocr_text
 from extract.openers import split_at_openers
 
 BLOCK_TYPES = {
@@ -127,12 +128,15 @@ def split_chapters(
     }
 
 
-def extract_pdf(pdf: Path, out_dir: Path) -> dict[str, Any]:
+def extract_pdf(
+    pdf: Path, out_dir: Path, ocr: FigureOcr | None = None
+) -> dict[str, Any]:
     """Extract a PDF into `out_dir`.
 
     Args:
         pdf: Source PDF path.
         out_dir: Directory for `manifest.json`, `chapter-<n>.json` and `figures/`.
+        ocr: Engine that reads the figures' labels; without one, no `ocr_text` is written.
 
     Returns:
         The manifest that was written.
@@ -145,6 +149,8 @@ def extract_pdf(pdf: Path, out_dir: Path) -> dict[str, Any]:
         (out_dir / f"chapter-{chapter['number']}.json").write_text(
             json.dumps(chapter, ensure_ascii=False, indent=2), encoding="utf-8"
         )
+    if ocr is not None:
+        add_ocr_text(out_dir, ocr)
     manifest = {
         "title": doc.name or pdf.stem,
         "page_count": len(doc.pages),
