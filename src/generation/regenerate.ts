@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import { setChapterStatus } from "../books";
+import { clearProcessedFigures } from "./figures/processed";
 import { type GenerationResult, generateChapter } from "./generateChapter";
 import type { CardGenerator, FigureCardGenerator } from "./types";
 
@@ -29,7 +30,7 @@ export async function regenerateChapter(
   const backupFile = await options.backup();
   db.transaction(() => {
     for (const id of ids) db.prepare("delete from cards where id = ?").run(id);
-    db.prepare("delete from processed_figures where book_id = ? and chapter = ?").run(bookId, chapterNo);
+    clearProcessedFigures(db, bookId, chapterNo);
     setChapterStatus(db, bookId, chapterNo, "not_read");
   })();
   const result = await generateChapter(db, generator, bookId, chapterNo, { onProgress: options.onProgress, figureGenerator: options.figureGenerator });

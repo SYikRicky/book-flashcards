@@ -149,8 +149,6 @@ def extract_pdf(
         (out_dir / f"chapter-{chapter['number']}.json").write_text(
             json.dumps(chapter, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-    if ocr is not None:
-        add_ocr_text(out_dir, ocr)
     manifest = {
         "title": doc.name or pdf.stem,
         "page_count": len(doc.pages),
@@ -169,4 +167,7 @@ def extract_pdf(
     (out_dir / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    # Last, so that an OCR error cannot cost the slow conversion.
+    if ocr is not None:
+        add_ocr_text(out_dir, ocr)
     return manifest

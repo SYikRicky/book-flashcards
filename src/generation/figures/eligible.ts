@@ -10,7 +10,7 @@ export interface ImageSize {
 export type EligibleFigure = Block & { figure_path: string; caption: string };
 
 /** Smaller images are margin icons, not diagrams (D50). */
-export const MIN_FIGURE_PX = 150;
+const MIN_FIGURE_PX = 150;
 
 const NEIGHBOURS_PER_SIDE = 2;
 const PNG_SIGNATURE = "89504e470d0a1a0a";

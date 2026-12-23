@@ -14,7 +14,14 @@ class FigureOcr(Protocol):
     """Reads the text printed inside an image."""
 
     def read_text(self, image: Path) -> str:
-        """Return the recognised text of `image`, one line per label."""
+        """Read an image.
+
+        Args:
+            image: Path of the PNG to read.
+
+        Returns:
+            The recognised labels, one per line; empty when there is no text.
+        """
         ...
 
 

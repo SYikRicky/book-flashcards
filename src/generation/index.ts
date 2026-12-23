@@ -5,7 +5,7 @@ export { spawnProcess, type SpawnRequest, type SpawnResult, type Spawner } from 
 export { ClaudeCliGenerator } from "./claudeCliGenerator";
 export { ClaudeFigureGenerator } from "./figures/claudeFigureGenerator";
 export { listEligibleFigures, neighbouringParagraphs, readPngSize } from "./figures/eligible";
-export { type FigureRunResult, generateFigureCards } from "./figures/generateFigureCards";
+export { generateFigureCards } from "./figures/generateFigureCards";
 export { GAP_QUOTA, MIN_SECTION_CHARS, type GapFillResult, type Section, buildGapWindow, fillGaps, findUncoveredSections } from "./gaps";
 export { type GenerationProgress, type GenerationResult, generateChapter } from "./generateChapter";
 export { FakeFigureGenerator, FakeGenerator } from "./fakeGenerator";

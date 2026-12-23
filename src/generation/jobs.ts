@@ -8,6 +8,8 @@ export interface JobState {
   window: number;
   windows: number;
   inserted: number;
+  /** Figures whose cards could not be made; the next run tries them again. */
+  figuresFailed?: number;
   error?: string;
 }
 
@@ -29,7 +31,7 @@ export class JobTable {
     this.pending.set(
       key,
       run((progress) => Object.assign(job, progress)).then(
-        (result) => void Object.assign(job, { status: "done", inserted: result.inserted }),
+        (result) => void Object.assign(job, { status: "done", inserted: result.inserted + (result.figures?.inserted ?? 0), figuresFailed: (result.figures?.failed.length ?? 0) + new Set(result.figures?.rejected.map((card) => card.figurePath)).size }),
         (error: unknown) => void Object.assign(job, { status: "failed", error: error instanceof Error ? error.message : String(error) }),
       ),
     );

@@ -1,8 +1,10 @@
+import { join } from "node:path";
 import type Database from "better-sqlite3";
 import { getBookCardLanguage, getBookDir, getChapter, resolveWithin } from "../../books";
-import { type CardError, insertCard, listCards, normalizeText } from "../../cards";
+import { type CardError, insertCard, listCards, normalizeText, validateCard } from "../../cards";
 import type { FigureCardGenerator } from "../types";
 import { listEligibleFigures, neighbouringParagraphs, readPngSize } from "./eligible";
+import { listProcessedFigures, markFigureProcessed } from "./processed";
 
 export interface FigureRunResult {
   eligible: number;
@@ -31,14 +33,12 @@ export async function generateFigureCards(
   const bookDir = getBookDir(db, bookId);
   if (!chapter || !bookDir) throw new Error(`Unknown chapter ${chapterNo} of book ${bookId}`);
 
-  const imagePath = (figurePath: string) => resolveWithin(bookDir, figurePath);
   const figures = listEligibleFigures(chapter, (figurePath) => {
-    const path = imagePath(figurePath);
+    const path = resolveWithin(bookDir, figurePath);
     return path ? readPngSize(path) : null;
   });
-  const processed = new Set(db.prepare("select figure_path from processed_figures where book_id = ? and chapter = ?").pluck().all(bookId, chapterNo));
+  const processed = listProcessedFigures(db, bookId, chapterNo);
   const pending = figures.filter((figure) => !processed.has(figure.figure_path));
-  const markProcessed = db.prepare("insert into processed_figures (book_id, chapter, figure_path) values (?, ?, ?)");
 
   const language = getBookCardLanguage(db, bookId);
   const fronts = listCards(db, { bookId, chapter: chapterNo }).map((card) => card.front);
@@ -47,34 +47,39 @@ export async function generateFigureCards(
 
   for (const [index, figure] of pending.entries()) {
     const figurePath = figure.figure_path;
-    const rejectedBefore = result.rejected.length;
     try {
       result.calls++;
       const cards = await generator.generate({
         chapterTitle: chapter.title,
         language,
-        imagePath: imagePath(figurePath) as string, // eligible figures resolved above
+        imagePath: join(bookDir, figurePath),
         caption: figure.caption,
         ocrText: figure.ocr_text ?? "",
         paragraphs: neighbouringParagraphs(chapter, figure),
         existingFronts: [...fronts],
       });
       if (cards.length === 0) result.empty++;
-      for (const card of cards) {
-        if (seenFronts.has(normalizeText(card.front))) {
-          result.skippedDuplicates++;
-          continue;
-        }
-        const outcome = await insertCard(db, { ...card, book_id: bookId, chapter: chapterNo, source_page: figure.page, quote: figure.caption, figure_path: figurePath });
-        if (outcome.ok) {
+      const newCards = cards.map((card) => ({ ...card, book_id: bookId, chapter: chapterNo, source_page: figure.page, quote: figure.caption, figure_path: figurePath }));
+      const rejected = newCards.flatMap((card) => {
+        const check = validateCard(card, chapter);
+        return check.ok ? [] : [{ figurePath, front: card.front, reasons: check.reasons }];
+      });
+      if (rejected.length > 0) {
+        result.rejected.push(...rejected); // store none of them: the next run asks again and would add to the ones kept
+      } else {
+        for (const card of newCards) {
+          const front = normalizeText(card.front);
+          if (seenFronts.has(front)) {
+            result.skippedDuplicates++;
+            continue;
+          }
+          await insertCard(db, card);
           result.inserted++;
           fronts.push(card.front);
-          seenFronts.add(normalizeText(card.front));
-        } else {
-          result.rejected.push({ figurePath, front: card.front, reasons: outcome.reasons });
+          seenFronts.add(front);
         }
+        markFigureProcessed(db, bookId, chapterNo, figurePath);
       }
-      if (result.rejected.length === rejectedBefore) markProcessed.run(bookId, chapterNo, figurePath);
     } catch (error) {
       result.failed.push({ figurePath, error: error instanceof Error ? error.message : String(error) });
     }

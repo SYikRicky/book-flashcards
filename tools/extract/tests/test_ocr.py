@@ -114,3 +114,18 @@ def test_new_extraction_gets_ocr_text(tmp_path: Path) -> None:
     blocks = json.loads((tmp_path / "chapter-1.json").read_text())["blocks"]
     figures = [b for b in blocks if b["type"] == "figure"]
     assert [f["ocr_text"] for f in figures] == ["labels of figure-1.png → ü"]
+
+
+class BrokenOcr:
+    """Fails on every image."""
+
+    def read_text(self, image: Path) -> str:
+        """Raise, as an engine does for an image it cannot read."""
+        raise RuntimeError(f"cannot read {image.name}")
+
+
+def test_ocr_failure_keeps_the_extraction_usable(tmp_path: Path) -> None:
+    """An OCR error does not cost the slow extraction: the manifest is already written."""
+    with pytest.raises(RuntimeError):
+        extract_pdf(FIXTURE, tmp_path, ocr=BrokenOcr())
+    assert (tmp_path / "manifest.json").is_file()

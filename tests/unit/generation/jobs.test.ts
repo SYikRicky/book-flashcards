@@ -48,6 +48,14 @@ describe("JobTable", () => {
     expect(jobs.get("a")).toMatchObject({ status: "failed", error: "claude exited with 1" });
   });
 
+  it("counts figure cards and reports how many figures failed", async () => {
+    const jobs = new JobTable();
+    const failed = [{ figurePath: "figures/figure-1.png", error: "timed out" }];
+    jobs.start("a", async () => ({ ...result, figures: { eligible: 4, calls: 4, inserted: 3, empty: 0, skippedDuplicates: 0, rejected: [], failed } }));
+    await jobs.settled("a");
+    expect(jobs.get("a")).toMatchObject({ status: "done", inserted: 5, figuresFailed: 1 });
+  });
+
   it("lets a finished job be started again", async () => {
     const jobs = new JobTable();
     jobs.start("a", async () => result);

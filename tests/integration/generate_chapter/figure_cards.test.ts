@@ -89,6 +89,13 @@ describe("generateFigureCards", () => {
     expect(await run(new Fake())).toMatchObject({ calls: 1, inserted: 1 });
   });
 
+  it("stores none of a figure's cards when one of them is invalid, so the retry cannot pile up more than 2", async () => {
+    const half = new Fake((name) => [{ type: "qa", front: `Good ${name}?`, back: "A", tags: [] }, { type: "qa", front: `Bad ${name}?`, back: "{{c1::A}}", tags: [] }]);
+    expect(await run(half)).toMatchObject({ inserted: 0, rejected: [{}, {}, {}] });
+    expect(listCards(db, { bookId: "sea" })).toHaveLength(1);
+    expect(await run(new Fake())).toMatchObject({ calls: 3, inserted: 3 });
+  });
+
   it("skips a front the chapter already has", async () => {
     expect(await run(new Fake(() => [{ type: "qa", front: "Old card?", back: "A", tags: [] }]))).toMatchObject({ inserted: 0, skippedDuplicates: 3 });
   });
