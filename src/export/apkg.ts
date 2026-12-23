@@ -77,7 +77,7 @@ function buildCollection(book: ExportBook, mediaNameFor: (card: ExportCard) => s
   db.transaction(() => {
     book.cards.forEach((card, index) => {
       const media = mediaNameFor(card);
-      const extra = escapeHtml(card.back) + (media ? `<br><img src="${media}">` : "");
+      const extra = escapeHtml(card.back).replaceAll("\n", "<br>") + (media ? `<br><img src="${media}">` : "");
       const source = escapeHtml(`p.${card.sourcePage} · ${card.quote}`);
       const first = escapeHtml(card.front);
       const noteId = base + index;

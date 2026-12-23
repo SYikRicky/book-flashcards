@@ -43,6 +43,12 @@ describe("exportApkg", () => {
     expect(fields[0]).toEqual(["Q1", "A1", "p.4 · the quote"]);
   });
 
+  it("keeps the line breaks of a back that lists steps", async () => {
+    seedBook(db, "b", [{ id: "1", front: "Q", back: "1. Split\n2. Check" }], dir);
+    const { collection } = await open("b");
+    expect((collection.prepare("select flds from notes").pluck().get() as string).split("\x1f")[1]).toBe("1. Split<br>2. Check");
+  });
+
   it("preserves cloze syntax and makes one card per cloze number", async () => {
     seedBook(db, "b", [{ id: "1", type: "cloze", front: "The {{c1::moon}} pulls the {{c2::sea}}.", back: "tides", quote: "q" }], dir);
     const { collection } = await open("b");
