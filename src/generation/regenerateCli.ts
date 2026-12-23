@@ -1,6 +1,8 @@
 import { fromProjectRoot } from "../core/paths";
 import { backupDb, openDb, pruneBackups } from "../core/db";
 import { ClaudeCliGenerator } from "./claudeCliGenerator";
+import { ClaudeFigureGenerator } from "./figures/claudeFigureGenerator";
+import { describeFigureRun } from "./figures/generateFigureCards";
 import { regenerateChapter } from "./regenerate";
 
 async function main(slug: string | undefined, chapter: string | undefined, flag: string | undefined): Promise<void> {
@@ -10,6 +12,7 @@ async function main(slug: string | undefined, chapter: string | undefined, flag:
   const db = openDb();
   try {
     const outcome = await regenerateChapter(db, new ClaudeCliGenerator(), slug, chapterNo, {
+      figureGenerator: new ClaudeFigureGenerator(),
       confirm: flag === "--confirm",
       backup: async () => {
         const dir = fromProjectRoot("data", "backups");
@@ -26,7 +29,7 @@ async function main(slug: string | undefined, chapter: string | undefined, flag:
     } else {
       const { result } = outcome;
       console.log(
-        `${slug} ch.${chapter}: deleted ${outcome.deleted}, inserted ${result.inserted}, rejected ${result.rejected.length}, gap-filled ${result.gapFilled}; backup ${outcome.backupFile}`,
+        `${slug} ch.${chapter}: deleted ${outcome.deleted}, inserted ${result.inserted}, rejected ${result.rejected.length}, gap-filled ${result.gapFilled}; ${result.figures ? describeFigureRun(result.figures) : "no figures"}; backup ${outcome.backupFile}`,
       );
     }
   } finally {

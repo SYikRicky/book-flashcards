@@ -1,5 +1,7 @@
 import { openDb } from "../core/db";
 import { ClaudeCliGenerator } from "./claudeCliGenerator";
+import { ClaudeFigureGenerator } from "./figures/claudeFigureGenerator";
+import { describeFigureRun } from "./figures/generateFigureCards";
 import { fillGaps } from "./gaps";
 import { generateChapter } from "./generateChapter";
 
@@ -15,11 +17,13 @@ async function main(slug: string | undefined, chapter: string | undefined, flag:
       return;
     }
     const result = await generateChapter(db, new ClaudeCliGenerator(), slug, chapterNo, {
+      figureGenerator: new ClaudeFigureGenerator(),
       onProgress: ({ window, windows, inserted }) => console.error(`window ${window}/${windows}: ${inserted} cards so far`),
     });
     console.log(
       `${slug} ch.${chapter}: inserted ${result.inserted}, rejected ${result.rejected.length}, duplicates skipped ${result.skippedDuplicates}, over cap ${result.skippedOverCap}, gap-filled ${result.gapFilled}${result.gapSections.length ? ` (${result.gapSections.join("; ")})` : ""}`,
     );
+    if (result.figures) console.log(describeFigureRun(result.figures));
     for (const { card, reasons } of result.rejected) {
       console.error(`rejected "${card.front}": ${reasons.map((r) => r.code).join(", ")}`);
     }

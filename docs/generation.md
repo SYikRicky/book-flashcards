@@ -43,6 +43,21 @@ section gets one window with the heading as the only outline entry and a quota o
 dedupe by front and the one retry are the same as in the main pass (`windowWriter.ts`). Cards added this way are counted
 in `gapFilled`, not in `inserted`.
 
+## Figure cards (D50)
+
+    pnpm generate-figures <slug> <n>     # also the last step of `pnpm generate`, `regenerate-chapter` and the app's Generate button
+
+```text
+listEligibleFigures (caption, PNG, both sides >= 150 px) ──not in processed_figures──► one `claude -p` call per figure
+   image copied alone into a fresh temp dir = cwd;  --tools Read --restricted --safe-mode --strict-mcp-config
+   prompt: caption + ocr_text + 2 paragraphs each side + the chapter's fronts        ──► 0 to 2 cards (type, front, back, tags)
+   our code adds quote = caption, source_page, figure_path ──► insertCard (validateCard) ──► processed_figures
+```
+
+Only ever adds cards. A figure that gave 0 cards, or whose card was deleted, is not asked about again; one that failed or
+gave an invalid card is reported and retried by the next run. The caption proves which figure is cited, not that the
+answer is right: sample new cards against their images after a prompt change (`src/generation/prompts/figure.md`).
+
 ## Card language (D47)
 
 `front` and `back` follow the book: `books.card_language` is `en` or `zh-HK` (migration 006, default `en`), set at the first

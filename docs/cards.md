@@ -22,6 +22,9 @@ stays in the book's language.
 | `quote_not_on_page` | quote is not inside a single block on that page |
 | `figure_not_on_page` | `figure_path` (even `""`) is not a figure block on that page |
 
+A card about a diagram (D50) cites the figure's caption: `quote` is the caption, `source_page` its page, `figure_path` its
+image. All three are set by our code. The image shows only on reveal, with the back.
+
 `normalizeText` is applied to both quote and block text before comparing: it collapses
 whitespace, drops soft hyphens, joins line-break hyphenation (`inter-\nnational`) and maps
 curly quotes to straight. A quote also matches when the block keeps the line-break hyphen

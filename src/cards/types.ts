@@ -26,6 +26,8 @@ export interface Block {
   bbox: [number, number, number, number];
   figure_path?: string;
   caption?: string;
+  /** Label text OCR read inside the figure; arrows, layout and maths symbols are lost. */
+  ocr_text?: string;
 }
 
 export interface Chapter {
