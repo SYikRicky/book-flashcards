@@ -1,7 +1,8 @@
 import type Database from "better-sqlite3";
 import { setChapterStatus } from "../books";
+import { clearProcessedFigures } from "./figures/processed";
 import { type GenerationResult, generateChapter } from "./generateChapter";
-import type { CardGenerator } from "./types";
+import type { CardGenerator, FigureCardGenerator } from "./types";
 
 export type RegenerateOutcome =
   | { status: "dry-run"; wouldDelete: number }
@@ -17,7 +18,7 @@ export async function regenerateChapter(
   generator: CardGenerator,
   bookId: string,
   chapterNo: number,
-  options: { confirm: boolean; backup: () => Promise<string>; onProgress?: (progress: { window: number; windows: number }) => void },
+  options: { confirm: boolean; backup: () => Promise<string>; figureGenerator?: FigureCardGenerator; onProgress?: (progress: { window: number; windows: number }) => void },
 ): Promise<RegenerateOutcome> {
   const ids = db.prepare("select id from cards where book_id = ? and chapter = ?").pluck().all(bookId, chapterNo) as string[];
   const reviewedCards = ids.filter(
@@ -29,8 +30,9 @@ export async function regenerateChapter(
   const backupFile = await options.backup();
   db.transaction(() => {
     for (const id of ids) db.prepare("delete from cards where id = ?").run(id);
+    clearProcessedFigures(db, bookId, chapterNo);
     setChapterStatus(db, bookId, chapterNo, "not_read");
   })();
-  const result = await generateChapter(db, generator, bookId, chapterNo, { onProgress: options.onProgress });
+  const result = await generateChapter(db, generator, bookId, chapterNo, { onProgress: options.onProgress, figureGenerator: options.figureGenerator });
   return { status: "regenerated", deleted: ids.length, backupFile, result };
 }

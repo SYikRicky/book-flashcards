@@ -5,8 +5,8 @@ const SHOTS = "docs/screenshots";
 
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 
-// Runs after flow.spec.ts: chapter 1 already has 3 cards; generating chapter 2 brings the deck to 12.
-test("generate to 12 cards, review the 10-new-card limit by keyboard, see progress", async ({ page }) => {
+// Runs after flow.spec.ts: chapter 1 already has 4 cards; generating chapter 2 brings the deck to 13.
+test("generate to 13 cards, review the 10-new-card limit by keyboard, see progress", async ({ page }) => {
   await page.goto("/books/sea-and-sky");
   const winds = page.getByTestId("chapter").nth(1);
   await winds.getByRole("button", { name: "I finished this → Generate" }).click();
@@ -16,7 +16,7 @@ test("generate to 12 cards, review the 10-new-card limit by keyboard, see progre
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Review (10 due)" })).toBeVisible();
   await expect(page.getByTestId("home-counters")).toHaveText("New 0/10 · Reviews 0/60");
-  await expect(page.getByTestId("book-progress")).toHaveText("0 of 12 reviewed · 0 mature");
+  await expect(page.getByTestId("book-progress")).toHaveText("0 of 13 reviewed · 0 mature");
   await page.screenshot({ path: `${SHOTS}/006-home-before-390.png` });
 
   await page.getByRole("link", { name: "Start review" }).click();
@@ -27,6 +27,7 @@ test("generate to 12 cards, review the 10-new-card limit by keyboard, see progre
   let shotFigure = false;
   for (let i = 1; i <= 10; i++) {
     await expect(page.getByTestId("review-card")).toBeVisible();
+    await expect(page.getByTestId("review-card").locator("img")).toHaveCount(0); // a figure never shows before the reveal
     await page.keyboard.press("Space");
     await expect(page.getByTestId("answer")).toBeVisible();
     if (i === 1) {
@@ -36,6 +37,7 @@ test("generate to 12 cards, review the 10-new-card limit by keyboard, see progre
     const figure = page.getByTestId("answer").locator("img");
     if (!shotFigure && (await figure.count()) > 0) {
       shotFigure = true;
+      await expect(page.getByTestId("answer").locator("figcaption")).toHaveCount(0); // the caption is the quote just below; not shown twice
       await expect.poll(() => figure.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0))).toBeGreaterThan(0);
       const box = await figure.boundingBox();
       expect(box?.width).toBeGreaterThanOrEqual(80);
@@ -49,7 +51,7 @@ test("generate to 12 cards, review the 10-new-card limit by keyboard, see progre
 
   await expect(page.getByRole("heading", { name: "All done for today" })).toBeVisible();
   await expect(page.getByTestId("limit-reached")).toContainText("New-card limit reached (10/10)");
-  await expect(page.getByTestId("limit-reached")).toContainText("2 more new cards");
+  await expect(page.getByTestId("limit-reached")).toContainText("3 more new cards");
   await page.screenshot({ path: `${SHOTS}/006-review-done-390.png` });
 
   // grades are stored on the device first and sent right after; wait until the server has all ten
@@ -59,7 +61,7 @@ test("generate to 12 cards, review the 10-new-card limit by keyboard, see progre
   await expect(page.getByRole("heading", { name: "Review (0 due)" })).toBeVisible();
   await expect(page.getByText("All caught up")).toBeVisible();
   await expect(page.getByTestId("home-counters")).toHaveText("New 10/10 · Reviews 0/60");
-  await expect(page.getByTestId("book-progress")).toHaveText("10 of 12 reviewed · 0 mature");
+  await expect(page.getByTestId("book-progress")).toHaveText("10 of 13 reviewed · 0 mature");
   await expect(page.getByTestId("streak")).toHaveText("Streak: 1 day");
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "10");
   await page.screenshot({ path: `${SHOTS}/006-home-after-390.png` });

@@ -8,7 +8,7 @@ const DB = process.env.E2E_DB ?? "";
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 test.describe.configure({ mode: "serial" });
 
-// Runs after flow.spec.ts (chapter 2 generated -> 12 cards). Start from a deck nobody has reviewed yet.
+// Runs after flow.spec.ts (chapter 2 generated -> 13 cards). Start from a deck nobody has reviewed yet.
 test.beforeAll(() => {
   const db = new Database(DB);
   db.pragma("busy_timeout = 5000");
@@ -109,7 +109,7 @@ test("exports download as CSV and as an Anki package", async ({ page }) => {
   expect(csv.headers()["content-disposition"]).toContain("sea-and-sky.csv");
   const text = await csv.text();
   expect(text.startsWith("﻿front,back,tags,source_page,quote\r\n")).toBe(true);
-  expect(text.trimEnd().split("\r\n")).toHaveLength(13); // header + 12 cards
+  expect(text.trimEnd().split("\r\n")).toHaveLength(14); // header + 13 cards
 
   const apkg = await page.request.get("/books/sea-and-sky/export.apkg");
   expect(apkg.status()).toBe(200);

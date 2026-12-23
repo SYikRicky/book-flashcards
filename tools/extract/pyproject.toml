@@ -5,6 +5,7 @@ description = "Docling-based PDF to per-chapter JSON extraction."
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "docling==2.159.0",
+    "ocrmac==1.0.1; sys_platform == 'darwin'",
 ]
 
 [dependency-groups]

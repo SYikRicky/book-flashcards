@@ -27,6 +27,28 @@ export interface CardGenerator {
   generate(request: GenerateRequest): Promise<CandidateCard[]>;
 }
 
+/** A card about a figure as the generator proposes it; page, quote and image are added by our code, never by the model. */
+export type FigureCard = Pick<CandidateCard, "type" | "front" | "back" | "tags">;
+
+export interface FigureRequest {
+  chapterTitle: string;
+  language: CardLanguage;
+  /** Absolute path of the figure's PNG. */
+  imagePath: string;
+  caption: string;
+  /** Labels OCR read in the image; empty when it found none or did not run. */
+  ocrText: string;
+  /** Paragraphs just before and after the figure. */
+  paragraphs: string[];
+  /** Fronts the chapter already has, so no idea is carded twice. */
+  existingFronts: string[];
+}
+
+export interface FigureCardGenerator {
+  /** Returns 0 to 2 cards; 0 is a valid answer for a figure with nothing to learn. */
+  generate(request: FigureRequest): Promise<FigureCard[]>;
+}
+
 export class GenerationError extends Error {
   constructor(message: string) {
     super(message);

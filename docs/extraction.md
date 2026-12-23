@@ -3,6 +3,7 @@
 Run from the repo root (`uv sync --all-packages` once):
 
     uv run python -m extract <book.pdf> --out data/extracted/<slug>/
+    uv run python -m extract.ocr_figures data/extracted/<slug>/   # add ocr_text to an existing extraction
     uv run pytest tools/extract/tests -q
 
 ## How chapters are split
@@ -24,9 +25,13 @@ extraction_version e.g. `docling 2.159.0`), `chapter-<n>.json`, `figures/*.png`.
 re-extracting; `pnpm import-book` then removes chapters that left the manifest unless they have cards.
 
 A chapter is `{number, title, blocks[]}`. A block is
-`{type: paragraph|heading|figure|table, text, page, bbox, figure_path?, caption?}`;
+`{type: paragraph|heading|figure|table, text, page, bbox, figure_path?, caption?, ocr_text?}`;
 `page` is 1-based, `bbox` is `[left, bottom, right, top]` in PDF points (origin bottom-left).
 Blocks without a page anchor are dropped and counted in `manifest.dropped_blocks`.
+
+`ocr_text` holds the labels Apple Vision (`ocrmac`, local, macOS only) reads inside a figure; it loses arrows, layout and
+some maths symbols. New extractions get it on macOS; `extract.ocr_figures` adds it to an old one without running Docling
+or changing any other field, and skips figures that already have it. On other systems that command exits with a message.
 
 Known imperfections:
 - No TOC/outline parsing. `APPENDIX` openers and unnumbered sections (Epilogue) are not split off: an epilogue stays at

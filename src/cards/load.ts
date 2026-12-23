@@ -24,7 +24,8 @@ const isBlock = (value: unknown): value is Block =>
   value.bbox.length === 4 &&
   value.bbox.every((n) => typeof n === "number") &&
   (value.figure_path === undefined || typeof value.figure_path === "string") &&
-  (value.caption === undefined || typeof value.caption === "string");
+  (value.caption === undefined || typeof value.caption === "string") &&
+  (value.ocr_text === undefined || typeof value.ocr_text === "string");
 
 /** Reads a `chapter-<n>.json` written by the extractor; the only function here that touches the filesystem. */
 export async function loadChapter(path: string): Promise<Chapter> {

@@ -15,6 +15,12 @@ describe("loadChapter", () => {
     const json = { number: 1, title: "T", blocks: [{ type: "paragraph", text: "x", page: 1, bbox: [0, 0, 1, 1] }] };
     expect(await loadChapter(write(JSON.stringify(json)))).toEqual(json);
   });
+  it("accepts a figure's optional ocr_text, and rejects one that is not a string", async () => {
+    const figure = { type: "figure", text: "", page: 1, bbox: [0, 0, 1, 1], ocr_text: "Task A" };
+    const json = { number: 1, title: "T", blocks: [figure] };
+    expect(await loadChapter(write(JSON.stringify(json)))).toEqual(json);
+    await expect(loadChapter(write(JSON.stringify({ ...json, blocks: [{ ...figure, ocr_text: 3 }] })))).rejects.toBeInstanceOf(ChapterFormatError);
+  });
   it("throws ChapterFormatError on malformed JSON", async () => {
     await expect(loadChapter(write("{not json"))).rejects.toBeInstanceOf(ChapterFormatError);
   });

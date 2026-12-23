@@ -68,6 +68,9 @@ export function GenerateButton({
       </button>
       {generated && <p className="text-xs text-zinc-500">May add near-duplicates; delete them on the scan screen.</p>}
       {job.status === "failed" && <p className="text-sm text-red-600 dark:text-red-400">Generation stopped: {job.error}</p>}
+      {job.status === "done" && !!job.figuresFailed && (
+        <p className="text-sm text-red-600 dark:text-red-400">Could not make cards for {job.figuresFailed} figure(s). Retry them with: pnpm generate-figures {slug} {chapter}</p>
+      )}
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );

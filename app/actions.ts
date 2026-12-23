@@ -17,8 +17,8 @@ export async function importBookAction(formData: FormData): Promise<void> {
 }
 
 export async function startGenerationAction(slug: string, chapter: number): Promise<void> {
-  const { db, jobs, generator, sink } = getRuntime();
-  await startGeneration({ db, jobs, generator, sink }, slug, chapter);
+  const { db, jobs, generator, figureGenerator, sink } = getRuntime();
+  await startGeneration({ db, jobs, generator, figureGenerator, sink }, slug, chapter);
   revalidatePath(`/books/${slug}`);
 }
 

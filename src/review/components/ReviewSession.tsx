@@ -128,8 +128,8 @@ export function ReviewSession({
         </p>
         {revealed && (
           <div data-testid="answer">
-            <p className="mt-4 break-words text-zinc-700 dark:text-zinc-300">{card.back}</p>
-            {card.figure && <FigureThumb src={card.figure.url} caption={card.figure.caption} />}
+            <p className="mt-4 whitespace-pre-line break-words text-zinc-700 dark:text-zinc-300">{card.back}</p>
+            {card.figure && <FigureThumb src={card.figure.url} caption={card.figure.caption} quote={card.quote} />}
             <blockquote className="mt-4 break-words border-l-2 border-zinc-300 pl-3 text-sm text-zinc-500 dark:border-zinc-600">
               “{card.quote}” <span className="whitespace-nowrap">· p.{card.sourcePage}</span>
             </blockquote>

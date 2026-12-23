@@ -29,7 +29,7 @@ export default function globalSetup() {
         block("Tides also run higher in narrow bays, where the funnel shape squeezes the arriving water upward.", 4),
         {
           type: "figure",
-          text: "",
+          text: "Figure 1: Tide height over one month",
           caption: "Figure 1: Tide height over one month",
           figure_path: "figures/tide chart.png",
           page: 2,
